@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HehkuBus T91 Analog Perfboard Layout (35 x 20 mm — Low-Profile Flat)</title>
+<style>
+  :root {
+    --bg: #11161d;
+    --panel: #1a222d;
+    --border: #2c3849;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+  }
+  button {
+    background: #243040;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.active {
+    background: #1f6feb;
+    border-color: #388bfd;
+    font-weight: 600;
+  }
+  button:hover { filter: brightness(1.12); }
+  label.chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    margin-left: 6px;
+  }
+  .boards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .card h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card .hint { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px;
+  }
+  .net-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: #141b24;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .net-btn.selected {
+    border-color: #fff;
+    background: #233044;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .info-bar {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #141b24;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    color: #c9d1d9;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-top: 8px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 600; }
+  code {
+    background: #0d1117;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  @media print {
+    body { background: #fff; color: #000; padding: 10px; }
+    .toolbar, .info-bar { display: none; }
+    .card { border: 1px solid #ccc; background: #fff; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HehkuBus — T91 / T100HTM Low-Profile Analog Perfboard</h1>
+  <div class="sub">13 &times; 6 holes (2.54 mm pitch = <strong>35.0 &times; 20.0 mm</strong> green FR-4 cut) &bull; <strong>100% flat-laid &frac14;W resistors (7.62 mm span) + flat-bent IRF9Z34N (&le;4.5 mm topside &rarr; fits Ultra-Thin 13.6 mm!)</strong> &bull; 0 jumper wires</div>
+
+  <div class="toolbar">
+    <button id="btnBoth" class="active">Side-by-Side (Top + Bottom Mirror)</button>
+    <button id="btnTop">Top View Only</button>
+    <button id="btnBot">Bottom Solder View Only</button>
+    <label class="chk"><input type="checkbox" id="chkPin3" checked> Include Pin 3 Status Opto (U2 + R4)</label>
+    <label class="chk"><input type="checkbox" id="chkZener" checked> Show Optional 15V Zener (D1)</label>
+    <label class="chk"><input type="checkbox" id="chkXray" checked> X-Ray Bottom Traces on Top View</label>
+    <button id="btnClear">Clear Net Highlight</button>
+    <button id="btnSvg">Download Top SVG</button>
+  </div>
+
+  <div class="boards" id="boardsContainer">
+    <div class="card" id="cardTop">
+      <h2>Top View (Component Side) <span style="font-size:12px;color:#8b949e">Cols A &rarr; M</span></h2>
+      <div class="hint">All 4 resistors lie 100% flat (3-pitch = 7.62 mm). Bend Q1 IRF9Z34N flat 90&deg; to the LEFT over empty H2..J4 with metal Drain tab facing UP (cover tab with Kapton tape).</div>
+      <div id="svgTopHost"></div>
+    </div>
+    <div class="card" id="cardBot">
+      <h2>Bottom View (Solder Side &mdash; Mirrored!) <span style="font-size:12px;color:#f0883e">Cols M &rarr; A</span></h2>
+      <div class="hint">Flipped horizontally as seen when soldering underneath! Bridge the colored pad runs with solder / bent component legs (zero jumper wires).</div>
+      <div id="svgBotHost"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Nets &amp; Bottom-Side Solder Bridges <span style="font-size:12px;color:#8b949e">(click a net to highlight)</span></h2>
+    <div class="legend" id="legend"></div>
+    <div class="info-bar" id="infoBar">Hover any pad or click a net above to inspect exact connections and pinout.</div>
+  </div>
+
+  <div class="card">
+    <h2>Bill of Materials &amp; Pinout Verification (Low-Profile &le;4.5 mm Topside)</h2>
+    <table>
+      <thead>
+        <tr><th>Ref</th><th>Part</th><th>Holes (Top View)</th><th>Orientation &amp; Safety Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Q1</code></td><td>IRF9Z34N (TO-220 P-CH MOSFET, <strong>bent flat 90&deg;</strong>)</td><td><code>K2</code>(G), <code>K3</code>(D), <code>K4</code>(S)</td><td>Printed front facing <strong>LEFT (H)</strong>, bent flat 90&deg; to the LEFT over empty <code>H2..J4</code> (4.5 mm tall!). Metal tab faces <strong>UP</strong> &mdash; insulate tab with Kapton tape.</td></tr>
+        <tr><td><code>U1</code></td><td>LTV-817-C / PC817C (Pin 4 driver)</td><td><code>D1</code>(1A), <code>D2</code>(2K), <code>G2</code>(3E), <code>G1</code>(4C)</td><td><strong>Pin 1 dot at <code>D1</code> (top-left)</strong>. 3.8&ndash;4.5 mm tall.</td></tr>
+        <tr><td><code>U2</code></td><td>LTV-817-C / PC817C (Pin 3 status)</td><td><code>G6</code>(1A), <code>G5</code>(2K), <code>D5</code>(3E), <code>D6</code>(4C)</td><td><strong>Rotated 180&deg; &mdash; Pin 1 dot at <code>G6</code> (bottom-right)</strong>. Optional if skipping Pin 3.</td></tr>
+        <tr><td><code>R1</code></td><td>330 &Omega; &frac14;W resistor (<strong>flat</strong>, 7.62 mm)</td><td><code>C1</code> &harr; <code>C4</code></td><td>Lies flat vertically (2.5 mm tall; passes over bottom <code>C2</code> GND bridge). Limits U1 LED to ~6 mA.</td></tr>
+        <tr><td><code>R2</code></td><td>10 k&Omega; &frac14;W resistor (<strong>flat</strong>, 7.62 mm)</td><td><code>L1</code> &harr; <code>L4</code></td><td>Lies flat vertically (passes over bottom <code>L3</code> Drain bridge). Gate&ndash;Source pull-up keeps MOSFET OFF at boot/sleep.</td></tr>
+        <tr><td><code>R3</code></td><td>2.2 k&Omega; &frac14;W resistor (<strong>flat</strong>, 7.62 mm)</td><td><code>H1</code> &harr; <code>K1</code></td><td>Lies flat horizontally along Row 1 (clear of Q1!). Sets V<sub>GS</sub> &approx; &minus;12.1V @ 14.8V charging.</td></tr>
+        <tr><td><code>R4</code></td><td>2.2 k&Omega; &frac14;W resistor (<strong>flat</strong>, 7.62 mm)</td><td><code>H6</code> &harr; <code>K6</code></td><td>Lies flat horizontally along Row 6. Limits U2 LED to ~5&ndash;6 mA from +12V T91 Pin 3. Optional.</td></tr>
+        <tr><td><code>D1</code></td><td>15V 1W Zener (1N4744A, <strong>flat</strong>, optional)</td><td><code>L4</code>(band) &harr; <code>L1</code></td><td>Parallel with <code>R2</code>: <strong>Cathode stripe at <code>L4</code> (+12V)</strong>, Anode at <code>L1</code> (Gate).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const COLS = ['A','B','C','D','E','F','G','H','I','J','K','L','M'];
+const ROWS = [1,2,3,4,5,6];
+
+const NETS = [
+  { id: 'ESP_OUT',   label: 'ESP T91_OUT (GPIO 22 / C3 GPIO 1)',  color: '#38bdf8', pads: ['A4','B4','C4'], pin3: false },
+  { id: 'U1_ANODE',  label: 'R1 → U1 Pin 1 (Anode)',               color: '#7dd3fc', pads: ['C1','D1'], pin3: false },
+  { id: 'ESP_GND',   label: 'ESP GND (U1.2K + U2.3E)',             color: '#94a3b8', pads: ['A2','B2','C2','D2','D3','D4','D5'], pin3: false },
+  { id: 'ESP_STAT',  label: 'ESP T91_STAT (GPIO 23 / C3 GPIO 0)',  color: '#c084fc', pads: ['A6','B6','C6','D6'], pin3: true },
+  { id: 'U1_COLL',   label: 'U1 Pin 4 (Collector) → R3',           color: '#fb923c', pads: ['G1','H1'], pin3: false },
+  { id: 'Q1_GATE',   label: 'Q1 Gate (R3 + Q1.G + R2 + D1.Anode)', color: '#facc15', pads: ['K2','K1','L1'], pin3: false },
+  { id: 'T91_PIN4',  label: 'CAR T91 Pin 4 Out (Q1.Drain)',        color: '#f472b6', pads: ['K3','L3','M3'], pin3: false },
+  { id: 'V12',       label: 'CAR +12V Fused (Q1.S + R2 + D1.Cath)',color: '#ef4444', pads: ['K4','L4','M4'], pin3: false },
+  { id: 'CAR_GND',   label: 'CAR GND (T91 Pin 6 → U1.3E + U2.2K)', color: '#34d399', pads: ['G2','G3','G4','G5','H5','I5','J5','K5','L5','M5'], pin3: false },
+  { id: 'U2_ANODE',  label: 'R4 → U2 Pin 1 (Anode)',               color: '#a3e635', pads: ['G6','H6'], pin3: true },
+  { id: 'T91_PIN3',  label: 'CAR T91 Pin 3 Status In (+12V)',      color: '#fb7185', pads: ['K6','L6','M6'], pin3: true },
+];
+
+const PAD_NOTES = {
+  A4: 'Wire: ESP32 T91_OUT (GPIO 22 on T-Call-A7670 / GPIO 1 on C3)',
+  C4: 'R1 (330 Ω, flat) leg 1',
+  C1: 'R1 (330 Ω, flat) leg 2',
+  D1: 'U1 (LTV-817-C #1) Pin 1 — LED Anode (+) [DOT]',
+  D2: 'U1 (LTV-817-C #1) Pin 2 — LED Cathode (-)',
+  G2: 'U1 (LTV-817-C #1) Pin 3 — Emitter (CAR GND)',
+  G1: 'U1 (LTV-817-C #1) Pin 4 — Collector',
+  A2: 'Wire: ESP32 GND',
+  C2: 'Bridge pad on ESP GND (flat R1 body passes safely above on top side)',
+  D5: 'U2 (LTV-817-C #2) Pin 3 — Emitter (ESP GND)',
+  D6: 'U2 (LTV-817-C #2) Pin 4 — Collector (to ESP32 INPUT_PULLUP)',
+  G5: 'U2 (LTV-817-C #2) Pin 2 — LED Cathode (CAR GND)',
+  G6: 'U2 (LTV-817-C #2) Pin 1 — LED Anode (+) [DOT, rotated 180°]',
+  A6: 'Wire: ESP32 T91_STAT (GPIO 23 on T-Call-A7670 / GPIO 0 on C3)',
+  H1: 'R3 (2.2 kΩ, flat) leg 1 (from U1 Collector)',
+  K1: 'R3 (2.2 kΩ, flat) leg 2 (to Q1 Gate)',
+  K2: 'Q1 (IRF9Z34N, bent flat left) Pin 1 — Gate',
+  K3: 'Q1 (IRF9Z34N, bent flat left) Pin 2 — Drain (switched +12V to T91 Pin 4)',
+  K4: 'Q1 (IRF9Z34N, bent flat left) Pin 3 — Source (+12V fused)',
+  L1: 'R2 (10 kΩ, flat) leg 1 (+ optional D1 15V Zener Anode)',
+  L3: 'Bridge pad for Q1 Drain → T91 Pin 4 (flat R2 body passes safely above on top side)',
+  L4: 'R2 (10 kΩ, flat) leg 2 (+ optional D1 15V Zener Cathode stripe)',
+  M3: 'Wire: CAR T91 Pin 4 (Trigger output)',
+  M4: 'Wire: CAR +12V Fused (T91 Pin 1 via 2A–2.5A inline fuse)',
+  M5: 'Wire: CAR GND (T91 Pin 6)',
+  H6: 'R4 (2.2 kΩ, flat) leg 1 (to U2 Pin 1 Anode)',
+  K6: 'R4 (2.2 kΩ, flat) leg 2 (from T91 Pin 3)',
+  M6: 'Wire: CAR T91 Pin 3 (+12V running status input)',
+};
+
+let selectedNet = null;
+let viewMode = 'both';
+let showPin3 = true;
+let showZener = true;
+let showXray = true;
+
+function parsePad(p) {
+  return { c: COLS.indexOf(p[0]), r: parseInt(p.slice(1), 10) - 1 };
+}
+
+function getNetPads(net) {
+  if (!showPin3 && net.pin3) return [];
+  if (!showPin3 && net.id === 'ESP_GND') return ['A2','B2','C2','D2'];
+  if (!showPin3 && net.id === 'CAR_GND') return ['G2','G3','G4','G5','H5','I5','J5','K5','L5','M5'];
+  return net.pads;
+}
+
+function buildBoardSvg(mirrored) {
+  const pitch = 42;
+  const padX = 54;
+  const padY = 42;
+  const rowsActive = 6;
+  const W = padX * 2 + (COLS.length - 1) * pitch;
+  const H = padY * 2 + (rowsActive - 1) * pitch + 24;
+
+  const xOf = (colIdx) => padX + (mirrored ? (COLS.length - 1 - colIdx) : colIdx) * pitch;
+  const yOf = (rowIdx) => padY + rowIdx * pitch;
+
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">`;
+  const boardBg = mirrored ? '#1f2d1e' : '#1b3b2b';
+  s += `<rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="12" fill="${boardBg}" stroke="#3b6e52" stroke-width="2.5"/>`;
+
+  // Isolation gap highlight between cols D (3) and G (6) -> center between E (4) and F (5)
+  const gapX1 = Math.min(xOf(4), xOf(5));
+  const gapX2 = Math.max(xOf(4), xOf(5));
+  s += `<rect x="${(gapX1 + gapX2)/2 - 14}" y="18" width="28" height="${H - 36}" fill="#00000033" stroke="#ffffff22" stroke-dasharray="4 4"/>`;
+  s += `<text x="${(gapX1 + gapX2)/2}" y="${H - 18}" text-anchor="middle" fill="#8b949e" font-size="9.5" font-family="monospace">ISO GAP</text>`;
+
+  // Side headers
+  const leftLabel = mirrored ? '12V CAR SIDE' : '3.3V ESP32 SIDE';
+  const rightLabel = mirrored ? '3.3V ESP32 SIDE' : '12V CAR SIDE';
+  const leftCol = mirrored ? '#f87171' : '#38bdf8';
+  const rightCol = mirrored ? '#38bdf8' : '#f87171';
+  s += `<text x="${padX + 12}" y="25" fill="${leftCol}" font-size="11" font-weight="700" font-family="sans-serif">${leftLabel}</text>`;
+  s += `<text x="${W - padX - 12}" y="25" text-anchor="end" fill="${rightCol}" font-size="11" font-weight="700" font-family="sans-serif">${rightLabel}</text>`;
+
+  // Column / Row labels
+  for (let c = 0; c < COLS.length; c++) {
+    s += `<text x="${xOf(c)}" y="${H - 5}" text-anchor="middle" fill="#9ca3af" font-size="10.5" font-family="monospace">${COLS[c]}</text>`;
+  }
+  for (let r = 0; r < rowsActive; r++) {
+    s += `<text x="24" y="${yOf(r) + 4}" text-anchor="middle" fill="#9ca3af" font-size="10.5" font-family="monospace">${ROWS[r]}</text>`;
+  }
+
+  // Bottom-side solder traces
+  if (mirrored || showXray) {
+    const baseOpacity = mirrored ? 0.92 : 0.36;
+    for (const net of NETS) {
+      const pads = getNetPads(net);
+      if (pads.length < 2) continue;
+      const isDim = selectedNet && selectedNet !== net.id;
+      const op = isDim ? 0.12 : (selectedNet === net.id ? 1.0 : baseOpacity);
+      const sw = selectedNet === net.id ? 10 : (mirrored ? 8.5 : 6.5);
+      const pts = pads.map(p => {
+        const pr = parsePad(p);
+        return `${xOf(pr.c)},${yOf(pr.r)}`;
+      }).join(' ');
+      s += `<polyline points="${pts}" fill="none" stroke="${net.color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" style="cursor:pointer" data-net="${net.id}"/>`;
+    }
+  }
+
+  // Perfboard pads
+  const padToNet = {};
+  for (const net of NETS) {
+    for (const p of getNetPads(net)) padToNet[p] = net;
+  }
+  for (let r = 0; r < rowsActive; r++) {
+    for (let c = 0; c < COLS.length; c++) {
+      const id = COLS[c] + ROWS[r];
+      const cx = xOf(c), cy = yOf(r);
+      const net = padToNet[id];
+      const isHighlighted = net && selectedNet === net.id;
+      const ringColor = isHighlighted ? '#ffffff' : (net ? net.color : '#b48a4e');
+      const ringR = mirrored ? 8.8 : 8.0;
+      s += `<g class="pad" data-pad="${id}" data-net="${net ? net.id : ''}" style="cursor:pointer">`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${ringR}" fill="${ringColor}" opacity="${net ? 0.95 : 0.42}"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="3.1" fill="#11161d"/>`;
+      s += `</g>`;
+    }
+  }
+
+  // Top-side components (ghost on mirrored bottom view)
+  const compOp = mirrored ? 0.25 : 1.0;
+  s += `<g opacity="${compOp}" pointer-events="none">`;
+
+  // U1 LTV-817-C #1 (D1, D2, G2, G1)
+  const u1x1 = Math.min(xOf(3), xOf(6)) - 6;
+  const u1w = Math.abs(xOf(6) - xOf(3)) + 12;
+  const u1y = yOf(0) - 12;
+  const u1h = pitch + 24;
+  s += `<rect x="${u1x1}" y="${u1y}" width="${u1w}" height="${u1h}" rx="5" fill="#1e242c" stroke="#cbd5e1" stroke-width="1.8"/>`;
+  s += `<circle cx="${xOf(3) + (mirrored ? -9 : 9)}" cy="${yOf(0)}" r="3.6" fill="#f8fafc"/>`;
+  s += `<text x="${(xOf(3)+xOf(6))/2}" y="${(yOf(0)+yOf(1))/2 + 4}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="monospace">U1 LTV-817</text>`;
+  s += `<text x="${xOf(3)}" y="${yOf(0)-15}" text-anchor="middle" fill="#bae6fd" font-size="9" font-family="monospace">1A</text>`;
+  s += `<text x="${xOf(3)}" y="${yOf(1)+22}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">2K</text>`;
+  s += `<text x="${xOf(6)}" y="${yOf(0)-15}" text-anchor="middle" fill="#fed7aa" font-size="9" font-family="monospace">4C</text>`;
+  s += `<text x="${xOf(6)}" y="${yOf(1)+22}" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">3E</text>`;
+
+  // U2 LTV-817-C #2 (rotated 180°: G6 dot, G5, D5, D6)
+  if (showPin3) {
+    const u2y = yOf(4) - 12;
+    s += `<rect x="${u1x1}" y="${u2y}" width="${u1w}" height="${u1h}" rx="5" fill="#1e242c" stroke="#cbd5e1" stroke-width="1.8"/>`;
+    s += `<circle cx="${xOf(6) + (mirrored ? 9 : -9)}" cy="${yOf(5)}" r="3.6" fill="#f8fafc"/>`;
+    s += `<text x="${(xOf(3)+xOf(6))/2}" y="${(yOf(4)+yOf(5))/2 + 4}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="monospace">U2 (180°)</text>`;
+    s += `<text x="${xOf(3)}" y="${yOf(4)-14}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">3E</text>`;
+    s += `<text x="${xOf(3)}" y="${yOf(5)+22}" text-anchor="middle" fill="#e9d5ff" font-size="9" font-family="monospace">4C</text>`;
+    s += `<text x="${xOf(6)}" y="${yOf(4)-14}" text-anchor="middle" fill="#a7f3d0" font-size="9" font-family="monospace">2K</text>`;
+    s += `<text x="${xOf(6)}" y="${yOf(5)+22}" text-anchor="middle" fill="#d9f99d" font-size="9" font-family="monospace">1A</text>`;
+  }
+
+  // Q1 IRF9Z34N bent FLAT 90° to the LEFT from K2(G), K3(D), K4(S) over empty H2..J4!
+  const qPinX = xOf(10);
+  const dirLeft = mirrored ? 1 : -1;
+  const qBodyStart = qPinX + dirLeft * 12;
+  const qBodyLen = pitch * 2.55;
+  const qTabLen = pitch * 0.95;
+  const qTopY = yOf(1) - 12;
+  const qH = pitch * 2 + 24;
+  // Bent leads
+  for (const rIdx of [1, 2, 3]) {
+    s += `<line x1="${qPinX}" y1="${yOf(rIdx)}" x2="${qBodyStart}" y2="${yOf(rIdx)}" stroke="#e2e8f0" stroke-width="3.2"/>`;
+  }
+  // Black epoxy body lying flat
+  const bx = Math.min(qBodyStart, qBodyStart + dirLeft * qBodyLen);
+  s += `<rect x="${bx}" y="${qTopY}" width="${qBodyLen}" height="${qH}" rx="4" fill="#22272f" stroke="#e2e8f0" stroke-width="1.8"/>`;
+  // Metal Drain tab extending further left (facing UP!)
+  const tabStart = qBodyStart + dirLeft * qBodyLen;
+  const tx = Math.min(tabStart, tabStart + dirLeft * qTabLen);
+  s += `<rect x="${tx}" y="${qTopY + 3}" width="${qTabLen}" height="${qH - 6}" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.4"/>`;
+  s += `<circle cx="${tx + qTabLen / 2}" cy="${yOf(2)}" r="8" fill="#1b3b2b" stroke="#cbd5e1" stroke-width="1.2"/>`;
+  s += `<text x="${bx + qBodyLen / 2}" y="${yOf(2) - 4}" text-anchor="middle" fill="#f8fafc" font-size="10.5" font-weight="700" font-family="monospace">Q1 IRF9Z34N</text>`;
+  s += `<text x="${bx + qBodyLen / 2}" y="${yOf(2) + 11}" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-family="monospace">BENT FLAT (4.5mm)</text>`;
+  // Pin labels at K2(G), K3(D), K4(S)
+  s += `<text x="${qPinX}" y="${yOf(1) + 3.5}" text-anchor="middle" fill="#fde047" font-size="9.5" font-weight="700" font-family="monospace">G</text>`;
+  s += `<text x="${qPinX}" y="${yOf(2) + 3.5}" text-anchor="middle" fill="#f9a8d4" font-size="9.5" font-weight="700" font-family="monospace">D</text>`;
+  s += `<text x="${qPinX}" y="${yOf(3) + 3.5}" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="700" font-family="monospace">S</text>`;
+
+  // Flat-laid 1/4W axial resistors (3-pitch = 7.62 mm span, 2.5 mm tall!)
+  const drawFlatResistor = (c1, r1, c2, r2, name, val) => {
+    const x1 = xOf(c1), y1 = yOf(r1), x2 = xOf(c2), y2 = yOf(r2);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const horiz = (r1 === r2);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#cbd5e1" stroke-width="2.6"/>`;
+    if (horiz) {
+      const rw = Math.abs(x2 - x1) * 0.62;
+      s += `<rect x="${mx - rw / 2}" y="${my - 9}" width="${rw}" height="18" rx="6" fill="#d9a066" stroke="#78350f" stroke-width="1.5"/>`;
+      s += `<text x="${mx}" y="${my + 3.2}" text-anchor="middle" fill="#1e1b18" font-size="9.5" font-weight="700" font-family="monospace">${name} ${val}</text>`;
+    } else {
+      const rh = Math.abs(y2 - y1) * 0.62;
+      s += `<rect x="${mx - 10}" y="${my - rh / 2}" width="20" height="${rh}" rx="6" fill="#d9a066" stroke="#78350f" stroke-width="1.5"/>`;
+      s += `<text x="${mx}" y="${my - 2}" text-anchor="middle" fill="#1e1b18" font-size="9" font-weight="700" font-family="monospace">${name}</text>`;
+      s += `<text x="${mx}" y="${my + 10}" text-anchor="middle" fill="#451a03" font-size="7.5" font-weight="700" font-family="monospace">${val}</text>`;
+    }
+  };
+  drawFlatResistor(2, 0, 2, 3, 'R1', '330Ω');      // C1 <-> C4 (flat vertical)
+  drawFlatResistor(7, 0, 10, 0, 'R3', '2.2k');     // H1 <-> K1 (flat horizontal)
+  drawFlatResistor(11, 0, 11, 3, 'R2', '10k');     // L1 <-> L4 (flat vertical)
+  if (showPin3) drawFlatResistor(7, 5, 10, 5, 'R4', '2.2k'); // H6 <-> K6 (flat horizontal)
+
+  // Optional flat 15V Zener D1 parallel to R2 (L4 cathode band -> L1 anode)
+  if (showZener) {
+    const dx = xOf(11) + (mirrored ? -15 : 15);
+    s += `<line x1="${xOf(11)}" y1="${yOf(0)}" x2="${dx}" y2="${yOf(0) + 14}" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+    s += `<line x1="${dx}" y1="${yOf(0) + 14}" x2="${dx}" y2="${yOf(3) - 14}" stroke="#fb7185" stroke-width="4.2"/>`;
+    s += `<line x1="${dx - 4}" y1="${yOf(3) - 18}" x2="${dx + 4}" y2="${yOf(3) - 18}" stroke="#111" stroke-width="2.5"/>`;
+    s += `<line x1="${dx}" y1="${yOf(3) - 14}" x2="${xOf(11)}" y2="${yOf(3)}" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+    s += `<text x="${dx + (mirrored ? -11 : 11)}" y="${(yOf(1)+yOf(2))/2 + 3}" text-anchor="middle" fill="#fda4af" font-size="8.5" font-family="monospace">D1</text>`;
+  }
+
+  // Edge terminal labels
+  const edgeLbl = (c, r, txt, alignRight, col) => {
+    const tx = xOf(c) + (alignRight ? 12 : -12);
+    s += `<text x="${tx}" y="${yOf(r) + 3.5}" text-anchor="${alignRight ? 'start' : 'end'}" fill="${col}" font-size="9.5" font-weight="700" font-family="monospace">${txt}</text>`;
+  };
+  edgeLbl(0, 1, 'GND', mirrored, '#cbd5e1');
+  edgeLbl(0, 3, 'OUT', mirrored, '#38bdf8');
+  if (showPin3) edgeLbl(0, 5, 'STAT', mirrored, '#c084fc');
+
+  edgeLbl(12, 2, 'PIN4', !mirrored, '#f472b6');
+  edgeLbl(12, 3, '+12V', !mirrored, '#f87171');
+  edgeLbl(12, 4, 'GND', !mirrored, '#34d399');
+  if (showPin3) edgeLbl(12, 5, 'PIN3', !mirrored, '#fb7185');
+
+  s += `</g></svg>`;
+  return s;
+}
+
+function render() {
+  document.getElementById('cardTop').style.display = (viewMode === 'bot') ? 'none' : 'block';
+  document.getElementById('cardBot').style.display = (viewMode === 'top') ? 'none' : 'block';
+  document.getElementById('svgTopHost').innerHTML = buildBoardSvg(false);
+  document.getElementById('svgBotHost').innerHTML = buildBoardSvg(true);
+
+  const leg = document.getElementById('legend');
+  leg.innerHTML = '';
+  for (const net of NETS) {
+    const pads = getNetPads(net);
+    if (!pads.length) continue;
+    const btn = document.createElement('button');
+    btn.className = 'net-btn' + (selectedNet === net.id ? ' selected' : '');
+    btn.innerHTML = `<span class="swatch" style="background:${net.color}"></span><span><strong>${net.id}</strong>: ${pads.join('–')}<br><span style="color:#8b949e">${net.label}</span></span>`;
+    btn.onclick = () => {
+      selectedNet = (selectedNet === net.id) ? null : net.id;
+      document.getElementById('infoBar').textContent = selectedNet
+        ? `Highlighted net ${net.id}: bridge pads ${pads.join(' — ')} (${net.label})`
+        : 'Cleared highlight.';
+      render();
+    };
+    leg.appendChild(btn);
+  }
+
+  document.querySelectorAll('.pad').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      const p = el.dataset.pad;
+      const n = el.dataset.net;
+      const note = PAD_NOTES[p] || (n ? `Bridge pad on net ${n}` : 'Unused pad');
+      document.getElementById('infoBar').innerHTML = `<strong>Pad ${p}</strong>${n ? ` (Net <code>${n}</code>)` : ''}: ${note}`;
+    });
+    el.addEventListener('click', () => {
+      const n = el.dataset.net;
+      if (n) {
+        selectedNet = (selectedNet === n) ? null : n;
+        render();
+      }
+    });
+  });
+  document.querySelectorAll('polyline[data-net]').forEach(el => {
+    el.addEventListener('click', () => {
+      const n = el.dataset.net;
+      selectedNet = (selectedNet === n) ? null : n;
+      render();
+    });
+  });
+}
+
+document.getElementById('btnBoth').onclick = () => { viewMode = 'both'; setActive('btnBoth'); render(); };
+document.getElementById('btnTop').onclick  = () => { viewMode = 'top';  setActive('btnTop');  render(); };
+document.getElementById('btnBot').onclick  = () => { viewMode = 'bot';  setActive('btnBot');  render(); };
+document.getElementById('chkPin3').onchange = (e) => { showPin3 = e.target.checked; render(); };
+document.getElementById('chkZener').onchange = (e) => { showZener = e.target.checked; render(); };
+document.getElementById('chkXray').onchange = (e) => { showXray = e.target.checked; render(); };
+document.getElementById('btnClear').onclick = () => { selectedNet = null; render(); };
+document.getElementById('btnSvg').onclick = () => {
+  const top = buildBoardSvg(false);
+  const blob = new Blob([top], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'hehkubus_t91_perfboard_top.svg';
+  a.click();
+};
+
+function setActive(id) {
+  ['btnBoth','btnTop','btnBot'].forEach(b => document.getElementById(b).classList.toggle('active', b === id));
+}
+
+render();
+</script>
+</body>
+</html>

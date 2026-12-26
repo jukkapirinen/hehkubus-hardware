@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HehkuBus Enclosure — Interactive 3D Explorer &amp; STL Hub</title>
+<style>
+  :root {
+    --bg: #0e1319;
+    --panel: #161e28;
+    --panel-2: #1c2633;
+    --border: #2a3748;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #388bfd;
+    --accent-hi: #58a6ff;
+    --green: #3fb950;
+    --amber: #d29922;
+    --red: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand .pill-ver {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(56, 139, 253, 0.16);
+    color: var(--accent-hi);
+    border: 1px solid rgba(56, 139, 253, 0.35);
+  }
+  .brand .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab-btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .tab-btn:hover { border-color: var(--accent-hi); }
+  .tab-btn.active {
+    background: #1f6feb;
+    border-color: var(--accent-hi);
+    font-weight: 600;
+  }
+
+  main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .tab-pane { display: none; flex: 1; min-height: 0; }
+  .tab-pane.active { display: flex; flex-direction: column; }
+
+  /* 3D Explorer Workspace */
+  .explorer {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    min-height: calc(100vh - 66px);
+  }
+  @media (max-width: 960px) {
+    .explorer { grid-template-columns: 1fr; }
+    .viewport-wrap { min-height: 440px; }
+  }
+
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .group {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  .group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .opt-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .opt-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .opt-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .opt-btn {
+    background: #131a22;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+    text-align: left;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .opt-btn .opt-sub {
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--accent-hi);
+    background: #1a2431;
+  }
+  .opt-btn.active {
+    background: rgba(31, 111, 235, 0.22);
+    border-color: var(--accent-hi);
+    box-shadow: inset 0 0 0 1px rgba(88, 166, 255, 0.35);
+  }
+  .opt-btn.active .opt-sub { color: #b7d7ff; }
+  .opt-btn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+  .hint-line {
+    font-size: 11px;
+    color: var(--amber);
+    margin-top: 7px;
+    line-height: 1.35;
+  }
+
+  .spec-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .spec-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    background: rgba(63, 185, 80, 0.16);
+    color: var(--green);
+    border: 1px solid rgba(63, 185, 80, 0.35);
+  }
+  .spec-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+  .metric {
+    background: #121821;
+    border: 1px solid #243040;
+    border-radius: 7px;
+    padding: 7px 8px;
+  }
+  .metric .k { font-size: 10.5px; color: var(--muted); }
+  .metric .v { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .spec-list {
+    font-size: 12px;
+    line-height: 1.48;
+    color: #c9d1d9;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+  }
+  .spec-list li {
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(42, 55, 72, 0.55);
+  }
+  .spec-list li:last-child { border-bottom: none; }
+  .spec-list strong { color: var(--text); }
+  .notes-box {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #b7c4d3;
+    background: rgba(56, 139, 253, 0.08);
+    border: 1px solid rgba(56, 139, 253, 0.22);
+    border-radius: 7px;
+    padding: 8px 9px;
+    margin-bottom: 10px;
+  }
+
+  .dl-stack { display: flex; flex-direction: column; gap: 7px; }
+  .btn-primary, .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .btn-primary {
+    background: #238636;
+    border-color: #2ea043;
+    color: #fff;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary {
+    background: #212b38;
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent-hi); }
+
+  /* 3D Viewport Area */
+  .viewport-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at 50% 38%, #1d2836 0%, #0d1218 76%);
+    overflow: hidden;
+  }
+  .vp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: rgba(16, 22, 30, 0.88);
+    border-bottom: 1px solid var(--border);
+    z-index: 4;
+  }
+  .vp-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+  .vp-btn {
+    background: #1a232f;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .vp-btn:hover { border-color: var(--accent-hi); }
+  .vp-btn.active {
+    background: #1f6feb;
+    border-color: var(--accent-hi);
+    font-weight: 600;
+  }
+  .clip-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #131a23;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+  .clip-bar select {
+    background: #1c2633;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 11.5px;
+    padding: 2px 5px;
+  }
+  .clip-bar input[type="range"] { width: 92px; accent-color: var(--accent-hi); }
+
+  .canvas-box {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+  }
+  #glCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #glCanvas:active { cursor: grabbing; }
+
+  .vp-hud {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    background: rgba(14, 19, 25, 0.78);
+    border: 1px solid rgba(42, 55, 72, 0.8);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .vp-hud strong { color: var(--text); }
+
+  .vp-status {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(22, 30, 40, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    color: var(--text);
+    z-index: 5;
+    display: none;
+    max-width: 90%;
+    text-align: center;
+  }
+  .vp-status.show { display: block; }
+  .vp-status.err { border-color: var(--amber); color: #ffd68a; }
+
+  .axis-legend {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    background: rgba(14, 19, 25, 0.78);
+    border: 1px solid rgba(42, 55, 72, 0.8);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11px;
+    display: flex;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  /* Perfboard & Guide Tabs */
+  .frame-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px;
+    gap: 10px;
+    min-height: calc(100vh - 66px);
+  }
+  .frame-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .frame-bar a { color: var(--accent-hi); text-decoration: none; font-weight: 600; }
+  .frame-bar a:hover { text-decoration: underline; }
+  iframe.perf-frame {
+    flex: 1;
+    width: 100%;
+    min-height: 700px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #11161d;
+  }
+
+  .guide-wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 20px 18px 36px;
+    width: 100%;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .guide-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .guide-card h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--accent-hi);
+  }
+  .guide-card ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #c9d1d9;
+  }
+  .warn-card {
+    background: rgba(210, 153, 34, 0.1);
+    border: 1px solid rgba(210, 153, 34, 0.45);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .matrix-table th, .matrix-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .matrix-table th {
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 11.5px;
+    text-transform: uppercase;
+  }
+  .matrix-table a { color: var(--accent-hi); text-decoration: none; font-weight: 600; }
+  .matrix-table a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>HehkuBus 3D Enclosure Explorer <span class="pill-ver" id="buildBadge">T-Call-A7670 V1.0</span></h1>
+    <div class="sub">Parametric automotive clamshell &bull; Low-profile snap-in Bay 2 &bull; 100% support-free PETG / ABS / ASA</div>
+  </div>
+  <nav class="nav-tabs" aria-label="Views">
+    <button class="tab-btn active" data-tab="explorer">3D Enclosure Explorer</button>
+    <button class="tab-btn" id="tabPerfBtn" data-tab="perfboard">T91 Perfboard Layout</button>
+    <button class="tab-btn" data-tab="guide">Print, BOM &amp; Wiring Guide</button>
+  </nav>
+</header>
+
+<main>
+  <!-- TAB 1: Interactive 3D Enclosure Explorer -->
+  <section class="tab-pane active" id="tab-explorer">
+    <div class="explorer">
+      <aside class="sidebar">
+        <div class="group">
+          <div class="group-title"><span>1. Interface Board</span></div>
+          <div class="opt-grid" id="boardOpts">
+            <button class="opt-btn active" data-board="linttl">
+              <span>LINTTL3 W-Bus (43&times;20 mm)</span>
+              <span class="opt-sub">Also fits 43&times;20 / 35&times;20 T91 perfboard</span>
+            </button>
+            <button class="opt-btn" data-board="t91">
+              <span>T91 Analog (35&times;20 mm Flat)</span>
+              <span class="opt-sub">13&times;6 flat-resistor FR-4 &bull; Fits Ultra-Thin 13.6 mm!</span>
+            </button>
+            <button class="opt-btn" data-board="dual">
+              <span>Dual: T91 + LINTTL3 Together</span>
+              <span class="opt-sub">Dedicated clipped bays for BOTH boards &bull; 0 mm wing</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title"><span>2. 470 &mu;F Capacitor Size</span></div>
+          <div class="opt-row" id="capOpts">
+            <button class="opt-btn active" data-cap="8mm">
+              <span>&Oslash;8 mm Cap</span>
+              <span class="opt-sub">Ultra-Thin 13.6 mm</span>
+            </button>
+            <button class="opt-btn" data-cap="10mm">
+              <span>&Oslash;10 mm Cap</span>
+              <span class="opt-sub">Slim 15.4 / Std 19.8</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title"><span>3. Enclosure Style &amp; Wing</span></div>
+          <div class="opt-row-3" id="profileOpts">
+            <button class="opt-btn active" data-profile="compact">
+              <span>Compact</span>
+              <span class="opt-sub">+LTE wing</span>
+            </button>
+            <button class="opt-btn" data-profile="standard">
+              <span>Tall 19.8</span>
+              <span class="opt-sub">No desolder</span>
+            </button>
+            <button class="opt-btn" data-profile="zero_wing">
+              <span>Zero-Wing</span>
+              <span class="opt-sub">0 mm wing</span>
+            </button>
+          </div>
+          <div class="hint-line" id="profileHint" style="display:none;"></div>
+        </div>
+
+        <div class="group">
+          <div class="group-title"><span>4. 5V Buck Converter Clip Fit</span></div>
+          <div class="opt-row" id="buckOpts">
+            <button class="opt-btn active" data-buck="mini">
+              <span>Mini Buck (17&times;12)</span>
+              <span class="opt-sub">Snug clip &bull; smallest</span>
+            </button>
+            <button class="opt-btn" data-buck="mp1584">
+              <span>MP1584EN (22&times;17)</span>
+              <span class="opt-sub">Also fits 17&times;12 mini</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="group" id="specCard">
+          <div class="spec-header">
+            <h2 class="spec-title" id="specTitle">Loading variants...</h2>
+            <span class="badge" id="specBadge">Watertight</span>
+          </div>
+          <div class="spec-grid">
+            <div class="metric">
+              <div class="k">Box Size (No Wing)</div>
+              <div class="v" id="specBox">&mdash;</div>
+            </div>
+            <div class="metric">
+              <div class="k">With LTE Wing</div>
+              <div class="v" id="specWing">&mdash;</div>
+            </div>
+            <div class="metric">
+              <div class="k">Printed PETG</div>
+              <div class="v" id="specVol">&mdash;</div>
+            </div>
+            <div class="metric">
+              <div class="k">Size vs Max</div>
+              <div class="v" id="specSave">&mdash;</div>
+            </div>
+          </div>
+          <ul class="spec-list">
+            <li><strong>Fits:</strong> <span id="specFits">&mdash;</span></li>
+            <li><strong>5V Buck:</strong> <span id="specBuck">MP1584EN (22&times;17 mm &mdash; also fits 17&times;12 mini)</span></li>
+            <li><strong>Fasteners:</strong> <span id="specFasteners">&mdash;</span></li>
+            <li><strong>470 &mu;F Cap:</strong> <span id="specCap">&mdash;</span></li>
+            <li><strong>Mesh Check:</strong> <span id="specMesh">&mdash;</span></li>
+          </ul>
+          <div class="notes-box" id="specNotes">Select an enclosure edition above to inspect and download the verified ready-to-print STL.</div>
+          <div class="dl-stack">
+            <a class="btn-primary" id="btnDownloadStl" href="#" download>&#11015; Download Ready STL</a>
+            <a class="btn-secondary" id="btnDownloadZip" href="#" download style="display:none;">&#128230; Download All 6 STLs + SCAD (.zip)</a>
+          </div>
+        </div>
+      </aside>
+
+      <div class="viewport-wrap">
+        <div class="vp-toolbar">
+          <div class="vp-group">
+            <button class="vp-btn active" id="viewPrintable">Printable Bed</button>
+            <button class="vp-btn" id="viewAssembled">Assembled Closed</button>
+          </div>
+          <div class="vp-group">
+            <button class="vp-btn" data-cam="iso">Iso</button>
+            <button class="vp-btn" data-cam="top">Top</button>
+            <button class="vp-btn" data-cam="front">Front</button>
+            <button class="vp-btn" data-cam="right">Right</button>
+            <button class="vp-btn" data-cam="bottom">Bottom</button>
+          </div>
+          <div class="vp-group">
+            <button class="vp-btn active" id="btnEnclosure" title="Show/hide 3D-printed enclosure shell">Enclosure</button>
+            <button class="vp-btn active" id="btnBoards" title="Show/hide internal PCBs, T91 perfboard, buck, cap & LTE strip">Boards</button>
+            <button class="vp-btn" id="btnXray">X-Ray</button>
+            <button class="vp-btn" id="btnSpin">Spin</button>
+            <label class="clip-bar" title="Interactive live cross-section cut">
+              <span>Cut:</span>
+              <select id="clipAxis">
+                <option value="0">Off</option>
+                <option value="1">X</option>
+                <option value="2">Y</option>
+                <option value="3">Z</option>
+              </select>
+              <input type="range" id="clipRange" min="5" max="98" value="55" disabled>
+            </label>
+          </div>
+        </div>
+        <div class="canvas-box" id="canvasBox">
+          <canvas id="glCanvas"></canvas>
+          <div class="vp-status" id="vpStatus">Loading 3D mesh...</div>
+          <div class="vp-hud" id="vpHud">
+            <strong>Controls:</strong> Drag to orbit &bull; Scroll/pinch to zoom &bull; Right-drag to pan &bull; Drop any local <code>.stl</code> here to inspect
+          </div>
+          <div class="axis-legend">
+            <span style="color:#ff6b6b">X Length</span>
+            <span style="color:#51cf66">Y Width</span>
+            <span style="color:#58a6ff">Z Height</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: T91 Perfboard Layout -->
+  <section class="tab-pane" id="tab-perfboard">
+    <div class="frame-wrap">
+      <div class="frame-bar">
+        <span>Interactive Top &amp; Mirrored Bottom solder visualizer for the 6-row green FR-4 <strong>T91 / T100HTM</strong> analog daughterboard.</span>
+        <a href="pcb/t91_perfboard.html" target="_blank" rel="noopener">Open Full Screen &#8599;</a>
+      </div>
+      <iframe class="perf-frame" id="perfFrame" title="HehkuBus T91 Perfboard Layout"></iframe>
+    </div>
+  </section>
+
+  <!-- TAB 3: Print, BOM & Wiring Guide (Dynamic to Selected Build) -->
+  <section class="tab-pane" id="tab-guide">
+    <div class="guide-wrap">
+      <div class="frame-bar" id="guideActiveBar" style="border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
+        <span id="guideActiveLabel">Active Build: Loading selection...</span>
+        <button class="tb-btn" id="btnGuideBack" style="font-size:11px;">&#8592; Change Options in 3D Explorer</button>
+      </div>
+      <div class="warn-card" id="guideWarn">
+        <strong>Automotive Safety Reminders:</strong>
+        (1) Print in <strong>PETG, ABS, or ASA only</strong> &mdash; never PLA (warps in parked cars).
+        (2) Always install a <strong>2A&ndash;2.5A inline fuse</strong> close to the vehicle&rsquo;s <code>+12V</code> tap.
+        (3) Unplug vehicle <code>+12V</code> / inline connector (or pull the inline fuse) before plugging USB-C into a PC (prevents 5V backfeed).
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h2>Bill of Materials (BOM) &mdash; Selected Build</h2>
+          <ul id="guideBom"></ul>
+        </div>
+        <div class="guide-card">
+          <h2>Wiring Guide &amp; Pinout &mdash; Selected Build</h2>
+          <ul id="guideWiring"></ul>
+        </div>
+        <div class="guide-card">
+          <h2>Fasteners &amp; Assembly &mdash; Selected Build</h2>
+          <ul id="guideAssembly"></ul>
+        </div>
+        <div class="guide-card">
+          <h2>Recommended Slicer Settings</h2>
+          <ul>
+            <li><strong>Material:</strong> PETG, ABS, or ASA (high glass-transition temp)</li>
+            <li><strong>Supports:</strong> <strong>None (0% supports)</strong> &mdash; all hooks, bevels, and cutouts are self-supporting</li>
+            <li><strong>Nozzle / Layer:</strong> 0.4 mm nozzle, 0.20 mm layer height</li>
+            <li><strong>Perimeters:</strong> 4&ndash;5 walls (2.0 mm solid outer walls)</li>
+            <li><strong>Infill:</strong> 20&ndash;25% gyroid; 100% solid bottom for 3M VHB automotive tape</li>
+          </ul>
+        </div>
+      </div>
+      <h2 style="font-size:15px;margin:0 0 10px;">All CI-Built Ready-to-Print STLs</h2>
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>Variant</th>
+            <th>Outer Box (No Wing)</th>
+            <th>Wing</th>
+            <th>PETG Vol</th>
+            <th>Fasteners</th>
+            <th>STL</th>
+          </tr>
+        </thead>
+        <tbody id="matrixBody">
+          <tr><td colspan="6" style="color:var(--muted);">Loading build manifest...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. Minimal Zero-CDN Matrix Math & Binary/ASCII STL Parser
+  // =========================================================================
+  const M4 = {
+    perspective(fovy, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovy / 2);
+      const nf = 1.0 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0,
+      ]);
+    },
+    lookAt(eye, center, up) {
+      let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+      let zl = Math.hypot(zx, zy, zz) || 1;
+      zx /= zl; zy /= zl; zz /= zl;
+      let xx = up[1] * zz - up[2] * zy;
+      let xy = up[2] * zx - up[0] * zz;
+      let xz = up[0] * zy - up[1] * zx;
+      let xl = Math.hypot(xx, xy, xz) || 1;
+      xx /= xl; xy /= xl; xz /= xl;
+      const yx = zy * xz - zz * xy;
+      const yy = zz * xx - zx * xz;
+      const yz = zx * xy - zy * xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+        1,
+      ]);
+    },
+    multiply(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          out[c * 4 + r] =
+            a[0 * 4 + r] * b[c * 4 + 0] +
+            a[1 * 4 + r] * b[c * 4 + 1] +
+            a[2 * 4 + r] * b[c * 4 + 2] +
+            a[3 * 4 + r] * b[c * 4 + 3];
+        }
+      }
+      return out;
+    },
+  };
+
+  function parseSTL(buffer) {
+    const dv = new DataView(buffer);
+    const isBinary = buffer.byteLength >= 84 && (84 + dv.getUint32(80, true) * 50 === buffer.byteLength);
+    let positions, normals, triCount;
+
+    if (isBinary) {
+      triCount = dv.getUint32(80, true);
+      positions = new Float32Array(triCount * 9);
+      normals = new Float32Array(triCount * 9);
+      let off = 84;
+      for (let i = 0; i < triCount; i++) {
+        off += 12; // recompute crisp geometric normal
+        const x0 = dv.getFloat32(off, true), y0 = dv.getFloat32(off + 4, true), z0 = dv.getFloat32(off + 8, true);
+        const x1 = dv.getFloat32(off + 12, true), y1 = dv.getFloat32(off + 16, true), z1 = dv.getFloat32(off + 20, true);
+        const x2 = dv.getFloat32(off + 24, true), y2 = dv.getFloat32(off + 28, true), z2 = dv.getFloat32(off + 32, true);
+        off += 38;
+
+        const base = i * 9;
+        positions[base] = x0; positions[base + 1] = y0; positions[base + 2] = z0;
+        positions[base + 3] = x1; positions[base + 4] = y1; positions[base + 5] = z1;
+        positions[base + 6] = x2; positions[base + 7] = y2; positions[base + 8] = z2;
+
+        const ax = x1 - x0, ay = y1 - y0, az = z1 - z0;
+        const bx = x2 - x0, by = y2 - y0, bz = z2 - z0;
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        normals[base] = nx; normals[base + 1] = ny; normals[base + 2] = nz;
+        normals[base + 3] = nx; normals[base + 4] = ny; normals[base + 5] = nz;
+        normals[base + 6] = nx; normals[base + 7] = ny; normals[base + 8] = nz;
+      }
+    } else {
+      const text = new TextDecoder().decode(buffer);
+      const re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g;
+      const verts = [];
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        verts.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+      }
+      triCount = Math.floor(verts.length / 9);
+      positions = new Float32Array(verts.slice(0, triCount * 9));
+      normals = new Float32Array(triCount * 9);
+      for (let i = 0; i < triCount; i++) {
+        const b = i * 9;
+        const ax = positions[b + 3] - positions[b], ay = positions[b + 4] - positions[b + 1], az = positions[b + 5] - positions[b + 2];
+        const bx = positions[b + 6] - positions[b], by = positions[b + 7] - positions[b + 1], bz = positions[b + 8] - positions[b + 2];
+        let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        for (let k = 0; k < 3; k++) {
+          normals[b + k * 3] = nx; normals[b + k * 3 + 1] = ny; normals[b + k * 3 + 2] = nz;
+        }
+      }
+    }
+
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    // Center X/Y around origin and ground Z=0 on build plate
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    for (let i = 0; i < positions.length; i += 3) {
+      positions[i] -= cx;
+      positions[i + 1] -= cy;
+      positions[i + 2] -= minZ;
+    }
+    const sx = maxX - minX, sy = maxY - minY, sz = maxZ - minZ;
+    return {
+      positions,
+      normals,
+      vertexCount: triCount * 3,
+      triCount,
+      rawOrigin: [cx, cy, minZ],
+      bounds: {
+        min: [-sx * 0.5, -sy * 0.5, 0],
+        max: [sx * 0.5, sy * 0.5, sz],
+        size: [sx, sy, sz],
+        radius: Math.hypot(sx, sy, sz) * 0.5 || 50,
+      },
+    };
+  }
+
+  // =========================================================================
+  // 2. Self-Contained WebGL Studio CAD Renderer (Z-Up)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true });
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function makeProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  const meshProg = gl ? makeProgram(
+    `attribute vec3 aPos;
+     attribute vec3 aNorm;
+     uniform mat4 uMVP;
+     varying vec3 vNorm;
+     varying vec3 vWorldPos;
+     void main() {
+       vNorm = aNorm;
+       vWorldPos = aPos;
+       gl_Position = uMVP * vec4(aPos, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec3 vNorm;
+     varying vec3 vWorldPos;
+     uniform vec3 uCamPos;
+     uniform int uClipAxis;
+     uniform float uClipVal;
+     uniform float uAlpha;
+     void main() {
+       if (uClipAxis == 1 && vWorldPos.x > uClipVal) discard;
+       if (uClipAxis == 2 && vWorldPos.y > uClipVal) discard;
+       if (uClipAxis == 3 && vWorldPos.z > uClipVal) discard;
+
+       vec3 n = normalize(vNorm);
+       if (!gl_FrontFacing) n = -n;
+       vec3 viewDir = normalize(uCamPos - vWorldPos);
+
+       vec3 l1 = normalize(vec3(0.55, -0.45, 0.72));
+       vec3 l2 = normalize(vec3(-0.65, 0.55, 0.35));
+       vec3 l3 = normalize(vec3(0.0, 0.3, -0.9));
+
+       float d1 = max(dot(n, l1), 0.0);
+       float d2 = max(dot(n, l2), 0.0);
+       float d3 = max(dot(n, l3), 0.0);
+       vec3 halfVec = normalize(l1 + viewDir);
+       float spec = pow(max(dot(n, halfVec), 0.0), 34.0) * 0.24;
+
+       vec3 baseCol = gl_FrontFacing
+         ? vec3(0.28, 0.52, 0.78)
+         : vec3(0.76, 0.45, 0.22);
+       float hemi = 0.24 + 0.14 * (n.z * 0.5 + 0.5);
+       vec3 col = baseCol * (hemi + d1 * 0.68 + d2 * 0.30 + d3 * 0.14) + vec3(spec);
+       gl_FragColor = vec4(col, uAlpha);
+     }`
+  ) : null;
+
+  const lineProg = gl ? makeProgram(
+    `attribute vec3 aPos;
+     attribute vec3 aCol;
+     uniform mat4 uMVP;
+     varying vec3 vCol;
+     void main() {
+       vCol = aCol;
+       gl_Position = uMVP * vec4(aPos, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec3 vCol;
+     void main() { gl_FragColor = vec4(vCol, 1.0); }`
+  ) : null;
+
+  // Build 10 mm reference build-plate grid + XYZ axes
+  function buildGridBuffers() {
+    const pos = [], col = [];
+    const half = 90, step = 10;
+    const pushLine = (x0, y0, z0, x1, y1, z1, r, g, b) => {
+      pos.push(x0, y0, z0, x1, y1, z1);
+      col.push(r, g, b, r, g, b);
+    };
+    for (let v = -half; v <= half; v += step) {
+      const major = (v % 50 === 0);
+      const c = major ? 0.24 : 0.14;
+      pushLine(v, -half, -0.05, v, half, -0.05, c, c + 0.03, c + 0.07);
+      pushLine(-half, v, -0.05, half, v, -0.05, c, c + 0.03, c + 0.07);
+    }
+    // Small XYZ origin triad at corner (-85, -85, 0)
+    const ox = -82, oy = -82, len = 18;
+    pushLine(ox, oy, 0.1, ox + len, oy, 0.1, 0.95, 0.35, 0.35);
+    pushLine(ox, oy, 0.1, ox, oy + len, 0.1, 0.30, 0.82, 0.42);
+    pushLine(ox, oy, 0.1, ox, oy, 0.1 + len, 0.34, 0.65, 1.00);
+
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const cBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.STATIC_DRAW);
+    return { pBuf, cBuf, count: pos.length / 3 };
+  }
+
+  const boardProg = gl ? makeProgram(
+    `attribute vec3 aPos;
+     attribute vec3 aNorm;
+     attribute vec3 aCol;
+     uniform mat4 uMVP;
+     varying vec3 vNorm;
+     varying vec3 vWorldPos;
+     varying vec3 vCol;
+     void main() {
+       vNorm = aNorm;
+       vWorldPos = aPos;
+       vCol = aCol;
+       gl_Position = uMVP * vec4(aPos, 1.0);
+     }`,
+    `precision mediump float;
+     varying vec3 vNorm;
+     varying vec3 vWorldPos;
+     varying vec3 vCol;
+     uniform vec3 uCamPos;
+     uniform int uClipAxis;
+     uniform float uClipVal;
+     void main() {
+       if (uClipAxis == 1 && vWorldPos.x > uClipVal) discard;
+       if (uClipAxis == 2 && vWorldPos.y > uClipVal) discard;
+       if (uClipAxis == 3 && vWorldPos.z > uClipVal) discard;
+       vec3 n = normalize(vNorm);
+       if (!gl_FrontFacing) n = -n;
+       vec3 viewDir = normalize(uCamPos - vWorldPos);
+       vec3 l1 = normalize(vec3(0.55, -0.45, 0.72));
+       vec3 l2 = normalize(vec3(-0.65, 0.55, 0.42));
+       float d1 = max(dot(n, l1), 0.0);
+       float d2 = max(dot(n, l2), 0.0);
+       // Detect metallic materials (silver/aluminum shields, gold pads, copper traces)
+       float cMax = max(vCol.r, max(vCol.g, vCol.b));
+       float cMin = min(vCol.r, min(vCol.g, vCol.b));
+       float sat = (cMax > 0.001) ? (cMax - cMin) / cMax : 0.0;
+       float isSilver = smoothstep(0.68, 0.78, cMax) * (1.0 - smoothstep(0.10, 0.22, sat));
+       float isGoldCopper = smoothstep(0.75, 0.85, vCol.r) * smoothstep(0.45, 0.65, vCol.g) * (1.0 - smoothstep(0.32, 0.45, vCol.b));
+       float metal = clamp(max(isSilver, isGoldCopper), 0.0, 1.0);
+       vec3 h1 = normalize(l1 + viewDir);
+       vec3 h2 = normalize(l2 + viewDir);
+       float shininess = mix(24.0, 68.0, metal);
+       float s1 = pow(max(dot(n, h1), 0.0), shininess) * mix(0.16, 0.72, metal);
+       float s2 = pow(max(dot(n, h2), 0.0), shininess * 0.6) * mix(0.06, 0.34, metal);
+       float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * mix(0.05, 0.24, metal);
+       vec3 specTint = mix(vec3(1.0), vCol * 1.15, metal * 0.65);
+       float hemi = 0.28 + 0.16 * (n.z * 0.5 + 0.5);
+       vec3 baseLit = vCol * (hemi + d1 * 0.60 + d2 * 0.28);
+       gl_FragColor = vec4(baseLit + specTint * (s1 + s2 + fresnel), 1.0);
+     }`
+  ) : null;
+
+  // Parametric multi-color 3D internal boards generator (exact OpenSCAD coordinates!)
+  function buildBoardsBuffer(v, rawOrigin, viewMode) {
+    if (!gl || !v || !v.scad_defs || !rawOrigin) return null;
+    const defs = v.scad_defs;
+    const hm = defs.height_mode || 'ultra_thin';
+    const isUltra = (hm === 'ultra_thin');
+    const isSlim = (hm === 'slim');
+    const floorT = isUltra ? 1.4 : (isSlim ? 1.6 : 1.8);
+    const lidT = floorT;
+    const baseH = isUltra ? 8.4 : (isSlim ? 9.0 : 12.2);
+    const lidSkirtH = isUltra ? 3.8 : (isSlim ? 4.8 : 5.8);
+    const outerH = baseH + lidT + lidSkirtH;
+    const wall = 2.0, ribT = 1.6, pocketTol = 0.6;
+    const pcbX0 = 2.4, pcbY0 = 3.4, pcbZ0 = floorT + 4.5, pcbT = 1.6;
+    const bay2Y0 = 35.6;
+    const capX1 = isUltra ? 9.4 : 11.0;
+    const capD = isUltra ? 8.0 : 10.0;
+    const capL = isUltra ? 11.5 : 13.0;
+    const capLift = (hm === 'standard') ? 0.8 : 0.2;
+    const buckX = (defs.buck_option === 'mp1584') ? 17.0 : 12.0;
+    const buckY = (defs.buck_option === 'mp1584') ? 22.0 : 17.0;
+    const buckX0 = capX1 + ribT;
+    const buckX1 = buckX0 + buckX + pocketTol;
+    const buckRailH = 1.0;
+    const cradleRailH = (hm === 'standard') ? 2.0 : 1.6;
+    const isDual = (defs.bay2_mode === 'dual');
+    const t91Len = 35.0, t91W = 20.0;
+    const dualT91X0 = buckX1 + ribT;
+    const ifaceX0 = isDual ? (dualT91X0 + t91Len + pocketTol + ribT) : (buckX1 + ribT);
+    const ifaceLen = (defs.bay2_mode === 'linttl' || isDual) ? 43.0 : t91Len;
+    const [ox, oy, oz] = rawOrigin;
+
+    const pos = [], norm = [], col = [];
+    const pushQuad = (a, b, c, d, n, rgb) => {
+      for (const p of [a, b, c, a, c, d]) {
+        pos.push(p[0] - ox, p[1] - oy, p[2] - oz);
+        norm.push(n[0], n[1], n[2]);
+        col.push(rgb[0], rgb[1], rgb[2]);
+      }
+    };
+    const addBox = (x, y, z, dx, dy, dz, rgb) => {
+      const x1 = x + dx, y1 = y + dy, z1 = z + dz;
+      pushQuad([x,y,z1],[x1,y,z1],[x1,y1,z1],[x,y1,z1], [0,0,1], rgb);
+      pushQuad([x,y1,z],[x1,y1,z],[x1,y,z],[x,y,z], [0,0,-1], rgb);
+      pushQuad([x,y,z],[x1,y,z],[x1,y,z1],[x,y,z1], [0,-1,0], rgb);
+      pushQuad([x1,y1,z],[x,y1,z],[x,y1,z1],[x1,y1,z1], [0,1,0], rgb);
+      pushQuad([x1,y,z],[x1,y1,z],[x1,y1,z1],[x1,y,z1], [1,0,0], rgb);
+      pushQuad([x,y1,z],[x,y,z],[x,y,z1],[x,y1,z1], [-1,0,0], rgb);
+    };
+    const addCylX = (x0, cy, cz, r, len, rgb, segs = 14) => {
+      const x1 = x0 + len;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const ny = (c0 + c1) * 0.5, nz = (s0 + s1) * 0.5;
+        pushQuad(
+          [x0, cy + r * c0, cz + r * s0], [x1, cy + r * c0, cz + r * s0],
+          [x1, cy + r * c1, cz + r * s1], [x0, cy + r * c1, cz + r * s1],
+          [0, ny, nz], rgb
+        );
+        for (const [xx, nx, flip] of [[x0, -1, false], [x1, 1, true]]) {
+          const pts = flip
+            ? [[xx, cy, cz], [xx, cy + r * c1, cz + r * s1], [xx, cy + r * c0, cz + r * s0]]
+            : [[xx, cy, cz], [xx, cy + r * c0, cz + r * s0], [xx, cy + r * c1, cz + r * s1]];
+          for (const p of pts) {
+            pos.push(p[0] - ox, p[1] - oy, p[2] - oz);
+            norm.push(nx, 0, 0);
+            col.push(rgb[0], rgb[1], rgb[2]);
+          }
+        }
+      }
+    };
+    const addCylY = (cx, y0, cz, r, len, rgb, segs = 20) => {
+      const y1 = y0 + len;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const nx = (c0 + c1) * 0.5, nz = (s0 + s1) * 0.5;
+        pushQuad(
+          [cx + r * c0, y0, cz + r * s0], [cx + r * c1, y0, cz + r * s1],
+          [cx + r * c1, y1, cz + r * s1], [cx + r * c0, y1, cz + r * s0],
+          [nx, 0, nz], rgb
+        );
+        for (const [yy, ny, flip] of [[y0, -1, true], [y1, 1, false]]) {
+          const pts = flip
+            ? [[cx, yy, cz], [cx + r * c1, yy, cz + r * s1], [cx + r * c0, yy, cz + r * s0]]
+            : [[cx, yy, cz], [cx + r * c0, yy, cz + r * s0], [cx + r * c1, yy, cz + r * s1]];
+          for (const p of pts) {
+            pos.push(p[0] - ox, p[1] - oy, p[2] - oz);
+            norm.push(0, ny, 0);
+            col.push(rgb[0], rgb[1], rgb[2]);
+          }
+        }
+      }
+    };
+    const addCylZ = (cx, cy, z0, r, len, rgb, segs = 12) => {
+      const z1 = z0 + len;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const nx = (c0 + c1) * 0.5, ny = (s0 + s1) * 0.5;
+        pushQuad(
+          [cx + r * c0, cy + r * s0, z0], [cx + r * c1, cy + r * s1, z0],
+          [cx + r * c1, cy + r * s1, z1], [cx + r * c0, cy + r * s0, z1],
+          [nx, ny, 0], rgb
+        );
+        for (const [zz, nz, flip] of [[z0, -1, true], [z1, 1, false]]) {
+          const pts = flip
+            ? [[cx, cy, zz], [cx + r * c1, cy + r * s1, zz], [cx + r * c0, cy + r * s0, zz]]
+            : [[cx, cy, zz], [cx + r * c0, cy + r * s0, zz], [cx + r * c1, cy + r * s1, zz]];
+          for (const p of pts) {
+            pos.push(p[0] - ox, p[1] - oy, p[2] - oz);
+            norm.push(0, 0, nz);
+            col.push(rgb[0], rgb[1], rgb[2]);
+          }
+        }
+      }
+    };
+
+    // Helper: 3D cylindrical wire segment between two arbitrary points + polyline router
+    const addSeg = (p0, p1, r, rgb, segs = 8) => {
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+      const len = Math.hypot(dx, dy, dz);
+      if (len < 0.05) return;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      let ax = 0, ay = 0, az = 1;
+      if (Math.abs(uz) > 0.9) { ax = 1; ay = 0; az = 0; }
+      let vx = uy * az - uz * ay, vy = uz * ax - ux * az, vz = ux * ay - uy * ax;
+      const vl = Math.hypot(vx, vy, vz) || 1;
+      vx /= vl; vy /= vl; vz /= vl;
+      const wx = uy * vz - uz * vy, wy = uz * vx - ux * vz, wz = ux * vy - uy * vx;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2, a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0x = vx * c0 + wx * s0, n0y = vy * c0 + wy * s0, n0z = vz * c0 + wz * s0;
+        const n1x = vx * c1 + wx * s1, n1y = vy * c1 + wy * s1, n1z = vz * c1 + wz * s1;
+        const nmx = (n0x + n1x) * 0.5, nmy = (n0y + n1y) * 0.5, nmz = (n0z + n1z) * 0.5;
+        pushQuad(
+          [p0[0] + r * n0x, p0[1] + r * n0y, p0[2] + r * n0z],
+          [p1[0] + r * n0x, p1[1] + r * n0y, p1[2] + r * n0z],
+          [p1[0] + r * n1x, p1[1] + r * n1y, p1[2] + r * n1z],
+          [p0[0] + r * n1x, p0[1] + r * n1y, p0[2] + r * n1z],
+          [nmx, nmy, nmz], rgb
+        );
+      }
+    };
+    const addWire = (pts, r, rgb) => {
+      for (let i = 0; i < pts.length - 1; i++) addSeg(pts[i], pts[i + 1], r, rgb, 8);
+    };
+
+    const C_GOLD = [0.86, 0.72, 0.28];
+    const C_SILVER = [0.80, 0.83, 0.87];
+    const C_DARK_IC = [0.16, 0.18, 0.22];
+    const C_COPPER = [0.84, 0.54, 0.24];
+    const C_HOLE = [0.06, 0.07, 0.09];
+
+    // -------------------------------------------------------------------------
+    // 1) LILYGO T-Call-A7670 V1.0 (Bay 1 — Detailed Procedural Model)
+    // -------------------------------------------------------------------------
+    addBox(pcbX0, pcbY0, pcbZ0, 74.78, 29.01, pcbT, [0.11, 0.13, 0.17]); // Matte black PCB
+    // 4x gold mounting rings + dark drilled through-holes at exact calibrated coordinates
+    for (const [hx, hy] of [[2.30, 2.11], [2.30, 26.95], [71.66, 2.11], [71.66, 26.95]]) {
+      addCylZ(pcbX0 + hx, pcbY0 + hy, pcbZ0 - 0.05, 2.1, pcbT + 0.1, C_GOLD, 14);
+      addCylZ(pcbX0 + hx, pcbY0 + hy, pcbZ0 - 0.08, 1.35, pcbT + 0.16, C_HOLE, 12);
+    }
+    // Castellation / header gold solder pads + tiny drilled vias along both long edges
+    for (let i = 0; i < 16; i++) {
+      const px = pcbX0 + 18.0 + i * 2.54;
+      addBox(px - 0.65, pcbY0 + 0.6, pcbZ0 - 0.04, 1.3, 1.8, pcbT + 0.08, C_GOLD);
+      addBox(px - 0.65, pcbY0 + 26.6, pcbZ0 - 0.04, 1.3, 1.8, pcbT + 0.08, C_GOLD);
+      addCylZ(px, pcbY0 + 1.5, pcbZ0 - 0.06, 0.42, pcbT + 0.12, C_HOLE, 6);
+      addCylZ(px, pcbY0 + 27.5, pcbZ0 - 0.06, 0.42, pcbT + 0.12, C_HOLE, 6);
+    }
+    // Fine topside SMD clusters (USB-UART QFN, crystal oscillator, charging IC, passives)
+    addBox(pcbX0 + 41.5, pcbY0 + 16.5, pcbZ0 + pcbT, 4.2, 4.2, 0.85, C_DARK_IC);          // USB-UART QFN
+    addBox(pcbX0 + 47.2, pcbY0 + 15.2, pcbZ0 + pcbT, 3.2, 2.5, 0.9, C_SILVER);            // Metal crystal
+    addBox(pcbX0 + 62.5, pcbY0 + 10.5, pcbZ0 + pcbT, 4.0, 4.0, 0.9, C_DARK_IC);           // PMIC / Charger IC
+    addBox(pcbX0 + 62.5, pcbY0 + 16.0, pcbZ0 + pcbT, 3.2, 3.2, 1.4, [0.22, 0.24, 0.28]);  // Mini SMD inductor
+    for (let s = 0; s < 5; s++) {
+      addBox(pcbX0 + 41.0 + s * 2.2, pcbY0 + 6.5, pcbZ0 + pcbT, 1.4, 0.8, 0.6, [0.76, 0.56, 0.34]);
+    }
+    // Topside A7670E cellular module (substrate + brushed aluminum RF shield + dark badge)
+    addBox(pcbX0 + 11.8, pcbY0 + 2.3, pcbZ0 + pcbT, 24.4, 24.4, 0.5, [0.14, 0.34, 0.22]);
+    addBox(pcbX0 + 12.4, pcbY0 + 2.9, pcbZ0 + pcbT + 0.5, 23.2, 23.2, 1.8, [0.77, 0.80, 0.84]);
+    addBox(pcbX0 + 16.5, pcbY0 + 9.5, pcbZ0 + pcbT + 2.28, 15.0, 9.5, 0.08, [0.35, 0.38, 0.43]);
+    // Brass IPEX / U.FL LTE coax jack beside A7670E
+    addBox(pcbX0 + 38.2, pcbY0 + 23.5, pcbZ0 + pcbT, 3.0, 3.0, 1.1, [0.90, 0.90, 0.88]);
+    addCylZ(pcbX0 + 39.7, pcbY0 + 25.0, pcbZ0 + pcbT + 1.0, 1.0, 0.5, C_GOLD, 10);
+    // Underside ESP32-WROVER-E module (PCB + RF shield + gold meander Wi-Fi antenna)
+    addBox(pcbX0 + 38.0, pcbY0 + 5.5, pcbZ0 - 0.7, 31.4, 18.0, 0.7, [0.14, 0.16, 0.20]);
+    addBox(pcbX0 + 38.6, pcbY0 + 6.2, pcbZ0 - 3.3, 22.8, 16.6, 2.6, [0.72, 0.75, 0.80]);
+    for (let m = 0; m < 4; m++) {
+      addBox(pcbX0 + 63.0 + m * 1.5, pcbY0 + 7.2, pcbZ0 - 0.82, 0.7, 14.5, 0.14, C_GOLD);
+    }
+    // Underside USB-C receptacle (stainless shell + dark tongue cavity)
+    addBox(pcbX0 + 8.9 - 4.47, pcbY0 - 1.15, pcbZ0 - 3.16, 8.94, 7.5, 3.16, [0.84, 0.87, 0.91]);
+    addBox(pcbX0 + 8.9 - 3.6, pcbY0 - 1.22, pcbZ0 - 2.35, 7.2, 0.4, 1.55, [0.10, 0.11, 0.14]);
+    // Underside Nano-SIM push-push cage + SIM card edge
+    addBox(pcbX0, pcbY0 + 17.8 - 6.05, pcbZ0 - 1.8, 14.5, 12.1, 1.8, [0.80, 0.78, 0.64]);
+    addBox(pcbX0 - 0.2, pcbY0 + 17.8 - 4.8, pcbZ0 - 1.35, 1.2, 9.6, 0.8, [0.92, 0.93, 0.95]);
+    // Topside BOOT & RST tactile switches (silver bezel + dark/red actuator) + status LEDs
+    for (const bxBtn of [57.0, 50.0]) {
+      addBox(pcbX0 + bxBtn, pcbY0 + 21.0, pcbZ0 + pcbT, 3.2, 3.2, 1.2, C_SILVER);
+      addCylZ(pcbX0 + bxBtn + 1.6, pcbY0 + 22.6, pcbZ0 + pcbT + 1.2, 0.9, 0.7, [0.90, 0.30, 0.22], 10);
+    }
+    addBox(pcbX0 + 44.5, pcbY0 + 11.0, pcbZ0 + pcbT, 2.0, 1.2, 0.8, [0.22, 0.85, 0.36]); // Power LED
+    addBox(pcbX0 + 44.5, pcbY0 + 14.0, pcbZ0 + pcbT, 2.0, 1.2, 0.8, [0.25, 0.62, 0.98]); // Net LED
+
+    // -------------------------------------------------------------------------
+    // 2) 470 uF Low-ESR Bulk Capacitor (Navy jacket + silver vent + polarity stripe + leads)
+    // -------------------------------------------------------------------------
+    const capCy = bay2Y0 + 9.8;
+    const capCx = wall + capX1 * 0.5;
+    const capCz = floorT + capLift + capD * 0.5;
+    const capY0 = capCy - capL * 0.5;
+    addCylY(capCx, capY0 + 0.4, capCz, capD * 0.5, capL - 0.8, [0.11, 0.21, 0.42], 22); // Navy sleeve
+    addCylY(capCx, capY0 + capL - 0.4, capCz, capD * 0.48, 0.45, C_SILVER, 22);        // Silver top vent
+    addCylY(capCx, capY0, capCz, capD * 0.46, 0.45, [0.14, 0.14, 0.16], 20);          // Rubber bung
+    // White negative polarity stripe along top-right of sleeve
+    addBox(capCx + capD * 0.36, capY0 + 0.8, capCz + capD * 0.16, 1.1, capL - 1.6, 1.3, [0.88, 0.90, 0.94]);
+    // 2x silver radial leads exiting toward Spine Wall
+    addCylY(capCx - 1.75, capY0 - 2.6, capCz, 0.35, 2.8, C_SILVER, 8);
+    addCylY(capCx + 1.75, capY0 - 2.6, capCz, 0.35, 2.8, C_SILVER, 8);
+
+    // -------------------------------------------------------------------------
+    // 3) 5V Buck Converter (Mini 17x12 or MP1584EN 22x17 — Detailed Procedural)
+    // -------------------------------------------------------------------------
+    const bx = wall + buckX0 + pocketTol * 0.5, by = bay2Y0 + pocketTol * 0.5, bz = floorT + buckRailH;
+    addBox(bx, by, bz, buckX, buckY, 1.6, [0.10, 0.46, 0.24]); // Green buck PCB
+    // Gold IN/OUT through-hole pads + dark drilled holes (MP1584EN has 2 paired holes per +/- on both ends!)
+    const buckPads = (defs.buck_option === 'mp1584')
+      ? [
+          [1.8, 1.8], [4.34, 1.8], [buckX - 4.34, 1.8], [buckX - 1.8, 1.8],
+          [1.8, buckY - 1.8], [4.34, buckY - 1.8], [buckX - 4.34, buckY - 1.8], [buckX - 1.8, buckY - 1.8],
+        ]
+      : [[1.8, 1.8], [buckX - 1.8, 1.8], [1.8, buckY - 1.8], [buckX - 1.8, buckY - 1.8]];
+    for (const [px, py] of buckPads) {
+      addCylZ(bx + px, by + py, bz - 0.05, 1.15, 1.7, C_GOLD, 10);
+      addCylZ(bx + px, by + py, bz - 0.08, 0.55, 1.76, C_HOLE, 8);
+    }
+    // Shielded dark-ferrite power inductor
+    const indS = (defs.buck_option === 'mp1584') ? 6.6 : 4.6;
+    const indH = 2.4;
+    addBox(bx + buckX * 0.5 - indS * 0.5, by + buckY * 0.28, bz + 1.6, indS, indS, indH, [0.20, 0.22, 0.26]);
+    addBox(bx + buckX * 0.5 - indS * 0.36, by + buckY * 0.28 + indS * 0.14, bz + 1.6 + indH, indS * 0.72, indS * 0.72, 0.08, [0.34, 0.37, 0.42]);
+    // Rotary trimpot (blue/white square + brass cross) + buck controller IC + MLCCs
+    const potS = (defs.buck_option === 'mp1584') ? 3.8 : 3.0;
+    addBox(bx + buckX * 0.5 - potS * 0.5, by + buckY * 0.68, bz + 1.6, potS, potS, 1.8, [0.85, 0.87, 0.90]);
+    addCylZ(bx + buckX * 0.5, by + buckY * 0.68 + potS * 0.5, bz + 3.4, potS * 0.32, 0.35, C_GOLD, 10);
+    addBox(bx + 1.6, by + buckY * 0.48, bz + 1.6, 3.8, 3.0, 1.1, C_DARK_IC);          // Buck IC
+    addBox(bx + buckX - 4.2, by + buckY * 0.48, bz + 1.6, 2.4, 1.4, 1.1, [0.76, 0.56, 0.34]); // MLCC
+    addBox(bx + buckX - 4.2, by + buckY * 0.60, bz + 1.6, 2.4, 1.4, 1.1, [0.76, 0.56, 0.34]); // MLCC
+
+    // -------------------------------------------------------------------------
+    // 4a) T91 Analog 13x6 Flat-Resistor FR-4 Perfboard (35.0 x 20.0 mm)
+    // -------------------------------------------------------------------------
+    const addAxialRes = (x1, y1, x2, y2, zBase, bands) => {
+      const zBody = zBase + 1.25;
+      const isHoriz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+      // Bent silver leads going into perfboard holes
+      addCylZ(x1, y1, zBase - 0.4, 0.28, 1.65, C_SILVER, 6);
+      addCylZ(x2, y2, zBase - 0.4, 0.28, 1.65, C_SILVER, 6);
+      if (isHoriz) {
+        const xa = Math.min(x1, x2), xb = Math.max(x1, x2), xm = (xa + xb) * 0.5;
+        addCylX(xa, y1, zBody, 0.28, xb - xa, C_SILVER, 6);
+        addCylX(xm - 2.9, y1, zBody, 1.1, 5.8, [0.85, 0.67, 0.44], 12);
+        bands.forEach((bCol, idx) => {
+          addCylX(xm - 2.1 + idx * 1.15, y1, zBody, 1.14, 0.55, bCol, 12);
+        });
+      } else {
+        const ya = Math.min(y1, y2), yb = Math.max(y1, y2), ym = (ya + yb) * 0.5;
+        addCylY(x1, ya, zBody, 0.28, yb - ya, C_SILVER, 6);
+        addCylY(x1, ym - 2.9, zBody, 1.1, 5.8, [0.85, 0.67, 0.44], 12);
+        bands.forEach((bCol, idx) => {
+          addCylY(x1, ym - 2.1 + idx * 1.15, zBody, 1.14, 0.55, bCol, 12);
+        });
+      }
+    };
+
+    const addT91Board = (tx0) => {
+      const tz = floorT + cradleRailH;
+      const topZ = tz + 1.6;
+      addBox(tx0, by, tz, t91Len, t91W, 1.6, [0.11, 0.48, 0.21]); // Green FR-4 perfboard
+      // 13x6 gold pad grid on BOTH top and bottom faces (2.54 mm pitch, centered on 35x20 mm board)
+      const pX0 = tx0 + (t91Len - 12 * 2.54) * 0.5;
+      const pY0 = by + (t91W - 5 * 2.54) * 0.5;
+      const holeXY = (cIdx, rIdx) => [pX0 + cIdx * 2.54, pY0 + rIdx * 2.54];
+      for (let c = 0; c < 13; c++) {
+        for (let r = 0; r < 6; r++) {
+          const [hx, hy] = holeXY(c, r);
+          addBox(hx - 0.7, hy - 0.7, topZ - 0.02, 1.4, 1.4, 0.08, C_GOLD);
+          addBox(hx - 0.7, hy - 0.7, tz - 0.06, 1.4, 1.4, 0.08, C_GOLD);
+        }
+      }
+      // Underside shiny silver solder bridges (exact 13x6 flat-resistor layout from t91_perfboard.html!)
+      const botZ = tz - 0.24;
+      const t91Bridges = [
+        [[0,3],[2,3]],                             // ESP_OUT:  A4-B4-C4
+        [[2,0],[3,0]],                             // U1_AN:    C1-D1
+        [[0,1],[3,1]], [[3,1],[3,4]],              // ESP_GND:  A2-D2-D5
+        [[0,5],[3,5]],                             // ESP_STAT: A6-D6
+        [[6,0],[7,0]],                             // U1_COL:   G1-H1
+        [[10,1],[10,0]], [[10,0],[11,0]],          // GATE:     K2-K1-L1
+        [[10,3],[12,3]],                           // +12V:     K4-L4-M4
+        [[10,2],[12,2]],                           // T91_PIN4: K3-L3-M3
+        [[6,1],[6,4]], [[6,4],[12,4]],             // CAR_GND:  G2-G5-M5
+        [[6,5],[7,5]],                             // U2_AN:    G6-H6
+        [[10,5],[12,5]],                           // T91_PIN3: K6-L6-M6
+      ];
+      for (const [[c1, r1], [c2, r2]] of t91Bridges) {
+        const [x1, y1] = holeXY(c1, r1);
+        const [x2, y2] = holeXY(c2, r2);
+        addWire([[x1, y1, botZ], [x2, y2, botZ]], 0.52, C_SILVER);
+      }
+      // U1 (D1-D2 / G1-G2) & U2 180 deg (D5-D6 / G5-G6) DIP-4 optocouplers + pins
+      for (const [rStart, dotC, dotR] of [[0, 3, 0], [4, 6, 5]]) {
+        const [ux1, uy1] = holeXY(3, rStart);
+        const [ux2, uy2] = holeXY(6, rStart + 1);
+        addBox(ux1 + 0.5, uy1 - 1.0, topZ + 0.4, (ux2 - ux1) - 1.0, (uy2 - uy1) + 2.0, 3.2, C_DARK_IC);
+        const [dx, dy] = holeXY(dotC, dotR);
+        addCylZ(dx + (dotC === 3 ? 1.5 : -1.5), dy, topZ + 3.6, 0.55, 0.08, [0.92, 0.94, 0.96], 8);
+        for (const pc of [3, 6]) {
+          for (const pr of [rStart, rStart + 1]) {
+            const [px, py] = holeXY(pc, pr);
+            addBox(px - 0.25, py - 0.25, topZ - 0.3, 0.5, 0.5, 1.8, C_SILVER);
+          }
+        }
+      }
+      // Color-banded 1/4W flat resistors (7.62 mm 3-pitch!)
+      const C_BRN = [0.46, 0.24, 0.10], C_RED = [0.85, 0.18, 0.16], C_ORG = [0.95, 0.52, 0.12], C_BLK = [0.10, 0.10, 0.12];
+      const [c1x, c1y] = holeXY(2, 0), [c4x, c4y] = holeXY(2, 3);
+      addAxialRes(c1x, c1y, c4x, c4y, topZ, [C_ORG, C_ORG, C_BRN, C_GOLD]); // R1 330R
+      const [h1x, h1y] = holeXY(7, 0), [k1x, k1y] = holeXY(10, 0);
+      addAxialRes(h1x, h1y, k1x, k1y, topZ, [C_RED, C_RED, C_RED, C_GOLD]); // R3 2.2k
+      const [l1x, l1y] = holeXY(11, 0), [l4x, l4y] = holeXY(11, 3);
+      addAxialRes(l1x, l1y, l4x, l4y, topZ, [C_BRN, C_BLK, C_ORG, C_GOLD]); // R2 10k
+      const [h6x, h6y] = holeXY(7, 5), [k6x, k6y] = holeXY(10, 5);
+      addAxialRes(h6x, h6y, k6x, k6y, topZ, [C_RED, C_RED, C_RED, C_GOLD]); // R4 2.2k
+      // Q1 IRF9Z34N TO-220 at K2/K3/K4 bent flat 90 deg LEFT + Kapton tape on Drain tab
+      const [kx, ky2] = holeXY(10, 1);
+      for (let r = 1; r <= 3; r++) {
+        const [lx, ly] = holeXY(10, r);
+        addBox(lx - 0.3, ly - 0.3, topZ - 0.3, 0.6, 0.6, 2.3, C_SILVER);
+        addBox(lx - 2.6, ly - 0.3, topZ + 1.8, 2.8, 0.6, 0.5, C_SILVER);
+      }
+      addBox(kx - 11.4, ky2 - 2.4, topZ + 0.1, 9.0, 10.0, 4.3, [0.16, 0.18, 0.22]);      // TO-220 epoxy body
+      addBox(kx - 15.8, ky2 - 2.3, topZ + 3.1, 4.5, 9.8, 1.3, C_SILVER);                 // Metal Drain tab
+      addCylZ(kx - 13.6, ky2 + 2.6, topZ + 3.05, 1.75, 1.45, C_HOLE, 12);                // TO-220 tab screw hole
+      addBox(kx - 16.0, ky2 - 2.4, topZ + 4.44, 4.9, 10.0, 0.12, [0.92, 0.64, 0.12]);    // Amber Kapton tape!
+    };
+
+    // -------------------------------------------------------------------------
+    // 4b) LINTTL3 (SIT1021T) W-Bus Module (43.0 x 20.0 mm — Photo-Accurate Layout!)
+    //     Orientation: Back/Top = by+20 (RX, U2, VIN), Front/Bottom = by+0 (GND, U1, GND)
+    //     Left 4-pin:  by+16=RX, by+12=SLP, by+8=TX, by+4=GND
+    //     Right 4-pin: by+16=VIN(+12V), by+12=INH, by+8=LIN, by+4=GND
+    // -------------------------------------------------------------------------
+    const addLinttlBoard = (lx0) => {
+      const lz = floorT + cradleRailH;
+      const topZ = lz + 1.6;
+      addBox(lx0, by, lz, 43.0, 20.0, 1.6, [0.10, 0.50, 0.22]); // Real green LINTTL3 PCB!
+      // U1 SIT1021T SOIC-8 transceiver IC (bottom-center) + 8 silver pins
+      addBox(lx0 + 18.8, by + 3.2, topZ, 5.2, 4.0, 1.5, C_DARK_IC);
+      for (let p = 0; p < 4; p++) {
+        addBox(lx0 + 19.2 + p * 1.27, by + 2.1, topZ, 0.45, 1.1, 0.45, C_SILVER);
+        addBox(lx0 + 19.2 + p * 1.27, by + 7.2, topZ, 0.45, 1.1, 0.45, C_SILVER);
+      }
+      // REMOVED U2 (5V LDO SOT-223, top-left next to RX/SLP) -> exposed tinned pads for 3.3V wire!
+      addBox(lx0 + 10.0, by + 13.8, topZ - 0.02, 5.4, 4.6, 0.06, [0.88, 0.90, 0.94]); // Silkscreen box
+      addBox(lx0 + 10.2, by + 14.0, topZ - 0.01, 5.0, 4.2, 0.07, [0.10, 0.50, 0.22]); // Inner green mask
+      addBox(lx0 + 10.4, by + 15.0, topZ, 1.4, 2.2, 0.14, C_SILVER);                  // Left large tab pad (VOUT -> 3.3V!)
+      for (let k = 0; k < 3; k++) {
+        addBox(lx0 + 13.8, by + 14.3 + k * 1.4, topZ, 1.2, 0.8, 0.14, C_SILVER);      // Right 3 SOT-223 pads (center = VOUT!)
+      }
+      // C3 & C4 large brown SMD MLCCs (top-middle)
+      addBox(lx0 + 17.0, by + 13.6, topZ, 2.6, 4.4, 1.4, [0.68, 0.42, 0.28]);
+      addBox(lx0 + 20.6, by + 13.6, topZ, 2.6, 4.4, 1.4, [0.68, 0.42, 0.28]);
+      // N1 & D1 large black power diodes (top-right) + D3 TVS diode (bottom-right)
+      addBox(lx0 + 25.0, by + 15.6, topZ, 5.2, 2.6, 1.9, C_DARK_IC); // Upper diode
+      addBox(lx0 + 25.4, by + 11.4, topZ, 5.0, 3.0, 1.9, C_DARK_IC); // D1 diode
+      addBox(lx0 + 27.6, by + 2.4, topZ, 3.6, 5.0, 1.9, C_DARK_IC);  // D3 TVS diode
+      // Small SMD resistors R1-R7 (left & center)
+      for (let r = 0; r < 3; r++) {
+        addBox(lx0 + 10.8, by + 2.6 + r * 2.5, topZ, 2.6, 1.3, 0.7, C_DARK_IC);       // R3, R2, R1
+        addBox(lx0 + 15.6 + r * 2.6, by + 9.4, topZ, 1.4, 2.4, 0.7, C_DARK_IC);       // R6, R5, R7
+      }
+      // Underside of LINTTL3: 8x tinned solder domes + copper ground pour & bottom routing traces
+      for (const pxPad of [lx0 + 3.8, lx0 + 39.2]) {
+        for (let i = 0; i < 4; i++) {
+          const pyPad = by + 4.0 + i * 4.0;
+          addCylZ(pxPad, pyPad, lz - 0.32, 1.25, 0.34, C_SILVER, 10); // Underside solder fillet
+        }
+      }
+      // Subtle underside PCB routing traces (lighter green masked copper tracks)
+      const C_TRACE = [0.16, 0.62, 0.30];
+      addBox(lx0 + 6.0, by + 3.7, lz - 0.06, 31.0, 0.8, 0.06, C_TRACE);   // Bottom GND bus
+      addBox(lx0 + 18.0, by + 15.6, lz - 0.06, 20.0, 0.9, 0.06, C_TRACE); // Bottom +12V bus
+      addBox(lx0 + 24.0, by + 7.7, lz - 0.06, 14.0, 0.8, 0.06, C_TRACE);  // Bottom LIN track
+      if (hm === 'standard') {
+        // Stock green 4-pin screw terminal blocks on BOTH ends
+        // Left: by+16=RX, by+12=SLP, by+8=TX, by+4=GND | Right: by+16=VIN(+12V), by+12=INH, by+8=LIN, by+4=GND
+        for (const [tx, faceX] of [[lx0 + 1.0, lx0 + 0.96], [lx0 + 34.4, lx0 + 42.04]]) {
+          addBox(tx, by + 2.0, topZ, 7.6, 16.0, 10.0, [0.16, 0.64, 0.28]);
+          for (let i = 0; i < 4; i++) {
+            const sy = by + 4.0 + i * 4.0;
+            addCylZ(tx + 3.8, sy, topZ + 9.9, 1.25, 0.32, C_SILVER, 10);              // Screw head on top
+            addBox(faceX - 0.12, sy - 1.1, topZ + 2.8, 0.24, 2.2, 2.8, C_HOLE);      // Wire-entry hole on outer face!
+          }
+        }
+      } else {
+        // Desoldered low-profile 4-pin gold solder pads on BOTH ends (by + 4, 8, 12, 16 mm)
+        for (const pxPad of [lx0 + 3.8, lx0 + 39.2]) {
+          for (let i = 0; i < 4; i++) {
+            const pyPad = by + 4.0 + i * 4.0;
+            addCylZ(pxPad, pyPad, topZ - 0.05, 1.2, 1.7, C_GOLD, 10);
+            addCylZ(pxPad, pyPad, topZ - 0.08, 0.55, 1.76, C_HOLE, 8);
+          }
+        }
+      }
+    };
+
+    if (isDual) {
+      addT91Board(wall + dualT91X0 + pocketTol * 0.5);
+      addLinttlBoard(wall + ifaceX0 + pocketTol * 0.5);
+    } else if (defs.bay2_mode === 't91') {
+      addT91Board(wall + ifaceX0 + pocketTol * 0.5);
+    } else {
+      addLinttlBoard(wall + ifaceX0 + pocketTol * 0.5);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5) Internal Color-Coded Wiring Harness (Exact Pin-to-Pin Routing!)
+    // -------------------------------------------------------------------------
+    const boxL = (v.dimensions && v.dimensions.box_mm && v.dimensions.box_mm.l) || 82.0;
+    const rwY = 59.8; // Dedicated 4.6 mm +12V / GND back-wall runway!
+    const rwZ = floorT + 2.2;
+    const exitZ = isUltra ? 6.4 : (isSlim ? 7.6 : 10.2);
+    const C_W_RED = [1.00, 0.22, 0.20];
+    const C_W_BLK = [0.30, 0.34, 0.42];
+    const C_W_ORG = [1.00, 0.58, 0.08];
+    const C_W_3V3 = [1.00, 0.26, 0.68];
+    const C_W_YEL = [1.00, 0.90, 0.12];
+    const C_W_BLU = [0.18, 0.78, 1.00];
+    const C_W_GRN = [0.20, 0.95, 0.42];
+    const C_W_PRP = [0.82, 0.44, 1.00];
+    const spineZ = floorT + 5.6;
+    const ifaceBaseX = wall + ifaceX0 + pocketTol * 0.5;
+    const ifaceTopZ = floorT + cradleRailH + 1.8;
+    const ifaceBotZ = floorT + 0.9; // Under-board tap routing!
+
+    // 5V (Orange) & GND (Black) from Buck OUT -> 470 uF Cap -> T-Call 5VIN/GND
+    addWire([[bx + buckX - 1.8, by + 1.8, bz + 1.8], [capCx + 1.75, capY0 - 2.2, capCz], [pcbX0 + 23.0, pcbY0 + 27.5, pcbZ0 + 1.8]], 0.46, C_W_ORG);
+    addWire([[bx + 1.8, by + 1.8, bz + 1.8], [capCx - 1.75, capY0 - 2.2, capCz], [pcbX0 + 20.5, pcbY0 + 27.5, pcbZ0 + 1.8]], 0.46, C_W_BLK);
+
+    if (defs.bay2_mode === 'linttl' || isDual) {
+      // Exact real LINTTL3 pin order (verified from board photo!):
+      //   Right 4-pin: py3(by+16)=VIN(+12V), py2(by+12)=INH, py1(by+8)=LIN, py0(by+4)=GND
+      //   Left  4-pin: py3(by+16)=RX,        py2(by+12)=SLP, py1(by+8)=TX,  py0(by+4)=GND
+      //   Removed U2 (5V LDO, top-left): VOUT tab pad at (ifaceBaseX + 11.1, by + 16.1) -> 3.3V!
+      const hasTerm = (hm === 'standard');
+      const lxR = hasTerm ? (ifaceBaseX + 42.0) : (ifaceBaseX + 39.2);
+      const lxL = hasTerm ? (ifaceBaseX + 1.0)  : (ifaceBaseX + 3.8);
+      const termZ = hasTerm ? (ifaceTopZ + 4.0) : ifaceTopZ;
+      const py0 = by + 4.0, py1 = by + 8.0, py2 = by + 12.0, py3 = by + 16.0;
+
+      // Car harness (+12V Red -> VIN py3, W-Bus LIN Yellow -> LIN py1, GND Slate -> GND py0)
+      addWire([[boxL + 3.5, 47.0, exitZ], [boxL - 2.6, py3, termZ], [lxR, py3, termZ]], 0.52, C_W_RED);  // +12V -> VIN (top)
+      addWire([[boxL + 3.5, 45.4, exitZ], [boxL - 2.6, py1, termZ], [lxR, py1, termZ]], 0.46, C_W_YEL);  // W-Bus -> LIN
+      addWire([[boxL + 3.5, 43.8, exitZ], [boxL - 2.6, py0, termZ], [lxR, py0, termZ]], 0.52, C_W_BLK);  // Car GND -> GND (bottom)
+      // INH (py2) <-> LIN (py1) bridge jumper loop on Right terminal block / pads!
+      const brX = lxR + (hasTerm ? 1.8 : 0.0);
+      const brZ = hasTerm ? termZ : (ifaceTopZ + 1.1);
+      addWire([[lxR, py1, termZ], [brX, py1, brZ], [brX, py2, brZ], [lxR, py2, termZ]], 0.38, C_W_YEL);
+
+      // +12V (Red) & GND (Slate) tapped underneath LINTTL3 VIN(py3) & GND(py0) -> 4.6 mm back runway -> Buck IN
+      const padRx = ifaceBaseX + 39.2;
+      addWire([
+        [padRx, py3, ifaceBotZ], [padRx, by + 20.8, ifaceBotZ], [padRx, rwY - 0.5, rwZ + 0.6],
+        [bx + buckX - 1.8, rwY - 0.5, rwZ + 0.6], [bx + buckX - 1.8, by + buckY - 1.8, bz + 1.8]
+      ], 0.52, C_W_RED);
+      addWire([
+        [padRx, py0, ifaceBotZ], [padRx - 1.5, by + 20.8, ifaceBotZ], [padRx - 1.5, rwY + 0.9, rwZ + 0.6],
+        [bx + 1.8, rwY + 0.9, rwZ + 0.6], [bx + 1.8, by + buckY - 1.8, bz + 1.8]
+      ], 0.52, C_W_BLK);
+
+      // LINTTL3 Left-side 4-pin logic (RX=py3, SLP=py2, TX=py1, GND=py0) fanned out side-by-side (zero overlap!)
+      // + 3.3V wire -> Removed U2 LDO VOUT pad!
+      const lxBase = lxL - (hasTerm ? 1.6 : 0.0);
+      const wireZ = Math.max(spineZ, termZ);
+      addWire([
+        [pcbX0 + 43.5, pcbY0 + 27.5, pcbZ0 + 1.8],
+        [pcbX0 + 43.5, bay2Y0 - 0.6, spineZ + 0.4],
+        [ifaceBaseX + 11.1, bay2Y0 + 1.4, ifaceTopZ + 0.5],
+        [ifaceBaseX + 11.1, by + 16.1, ifaceTopZ + 0.15]
+      ], 0.36, C_W_3V3); // 3.3V -> Removed U2 LDO VOUT pad!
+      // Parallel side-by-side ribbon lanes (spaced 1.05 mm in X so all 4 colors are 100% visible from top!)
+      const lRx = lxBase - 2.4, lSlp = lxBase - 1.35, lTx = lxBase - 0.3, lGnd = lxBase + 0.75;
+      addWire([[pcbX0 + 33.0, pcbY0 + 27.5, pcbZ0 + 1.8], [lRx,  bay2Y0 - 1.4, wireZ], [lRx,  py3, termZ], [lxL, py3, termZ]], 0.36, C_W_BLU); // GPIO 19 -> RX
+      addWire([[pcbX0 + 35.5, pcbY0 + 27.5, pcbZ0 + 1.8], [lSlp, bay2Y0 - 1.0, wireZ], [lSlp, py2, termZ], [lxL, py2, termZ]], 0.36, C_W_GRN); // GPIO 18 -> SLP
+      addWire([[pcbX0 + 38.0, pcbY0 + 27.5, pcbZ0 + 1.8], [lTx,  bay2Y0 - 0.6, wireZ], [lTx,  py1, termZ], [lxL, py1, termZ]], 0.36, C_W_YEL); // GPIO 21 -> TX
+      addWire([[pcbX0 + 40.5, pcbY0 + 27.5, pcbZ0 + 1.8], [lGnd, bay2Y0 - 0.2, wireZ], [lGnd, py0, termZ], [lxL, py0, termZ]], 0.36, C_W_BLK); // Logic GND
+    }
+
+    if (defs.bay2_mode === 't91' || isDual) {
+      const t91BaseX = isDual ? (wall + dualT91X0 + pocketTol * 0.5) : ifaceBaseX;
+      const tX0 = t91BaseX + (t91Len - 12 * 2.54) * 0.5;
+      const tY0 = by + (t91W - 5 * 2.54) * 0.5;
+      const tHole = (c, r) => [tX0 + c * 2.54, tY0 + r * 2.54];
+      const [a2x, a2y] = tHole(0, 1), [a4x, a4y] = tHole(0, 3), [a6x, a6y] = tHole(0, 5);
+      const [m3x, m3y] = tHole(12, 2), [m4x, m4y] = tHole(12, 3), [m5x, m5y] = tHole(12, 4), [m6x, m6y] = tHole(12, 5);
+      // 3.3V Side (Col A: A2=ESP_GND, A4=IO22, A6=IO23) fanned side-by-side -> T-Call-A7670
+      addWire([[pcbX0 + 33.0, pcbY0 + 27.5, pcbZ0 + 1.8], [a2x - 1.8, bay2Y0 - 1.0, spineZ], [a2x - 1.8, a2y, ifaceTopZ + 0.3], [a2x, a2y, ifaceTopZ]], 0.36, C_W_BLK); // A2 ESP_GND
+      addWire([[pcbX0 + 35.5, pcbY0 + 27.5, pcbZ0 + 1.8], [a4x - 0.8, bay2Y0 - 0.6, spineZ], [a4x - 0.8, a4y, ifaceTopZ + 0.3], [a4x, a4y, ifaceTopZ]], 0.36, C_W_GRN); // A4 IO22
+      addWire([[pcbX0 + 38.0, pcbY0 + 27.5, pcbZ0 + 1.8], [a6x + 0.2, bay2Y0 - 0.2, spineZ], [a6x + 0.2, a6y, ifaceTopZ + 0.3], [a6x, a6y, ifaceTopZ]], 0.36, C_W_PRP); // A6 IO23
+      // 12V Car Side (Col M: M3=Pin4, M4=+12V, M5=CAR_GND, M6=Pin3)
+      if (!isDual) {
+        // Standalone T91: car +12V & GND enter cable port -> M4/M5 -> 4.6 mm runway -> Buck IN
+        addWire([[boxL + 3.5, 44.6, exitZ], [boxL - 3.5, 44.6, ifaceTopZ + 0.6], [m4x, m4y, ifaceTopZ]], 0.50, C_W_RED);
+        addWire([[boxL + 3.5, 46.2, exitZ], [boxL - 3.5, 46.2, ifaceTopZ + 0.6], [m5x, m5y, ifaceTopZ]], 0.50, C_W_BLK);
+        addWire([[m4x, m4y, ifaceBotZ], [m4x + 1.2, rwY, rwZ], [bx + buckX - 1.8, rwY, rwZ], [bx + buckX - 1.8, by + buckY - 1.8, bz + 1.8]], 0.48, C_W_RED);
+        addWire([[m5x, m5y, ifaceBotZ], [m5x + 0.2, rwY + 1.2, rwZ], [bx + 1.8, rwY + 1.2, rwZ], [bx + 1.8, by + buckY - 1.8, bz + 1.8]], 0.48, C_W_BLK);
+        addWire([[m3x, m3y, ifaceTopZ], [boxL - 3.8, 43.2, ifaceTopZ + 0.6], [boxL + 3.5, 43.2, exitZ]], 0.42, C_W_GRN); // M3 T91 Pin 4
+        addWire([[m6x, m6y, ifaceTopZ], [boxL - 3.8, 47.8, ifaceTopZ + 0.6], [boxL + 3.5, 47.8, exitZ]], 0.42, C_W_BLU); // M6 T91 Pin 3
+      } else {
+        // Dual mode: tap +12V & CAR_GND cleanly from back runway into M4/M5, and route Pin 4 (Grn) & Pin 3 (Blu)
+        // through the 4.6 mm back-wall runway (never crossing over LINTTL3!) out the right-hand cable port!
+        addWire([
+          [m4x + 0.8, rwY - 0.5, rwZ + 0.6], [m4x + 0.8, by + 20.4, ifaceTopZ + 0.6],
+          [m4x + 0.8, m4y, ifaceTopZ + 0.5], [m4x, m4y, ifaceTopZ]
+        ], 0.46, C_W_RED); // +12V tap from runway -> M4
+        addWire([
+          [m5x - 0.8, rwY + 0.9, rwZ + 0.6], [m5x - 0.8, by + 20.4, ifaceTopZ + 0.6],
+          [m5x - 0.8, m5y, ifaceTopZ + 0.5], [m5x, m5y, ifaceTopZ]
+        ], 0.46, C_W_BLK); // CAR_GND tap from runway -> M5
+        addWire([
+          [m3x, m3y, ifaceTopZ], [m3x + 1.8, m3y, ifaceTopZ + 0.6],
+          [m3x + 1.8, rwY - 1.6, rwZ + 1.1], [boxL - 3.2, rwY - 1.6, rwZ + 1.1],
+          [boxL - 2.4, 42.6, exitZ], [boxL + 3.5, 42.6, exitZ]
+        ], 0.42, C_W_GRN); // M3 T91 Pin 4 via back runway -> cable exit!
+        addWire([
+          [m6x, m6y, ifaceTopZ], [m6x + 0.2, by + 20.4, ifaceTopZ + 0.6],
+          [m6x + 0.2, rwY - 2.4, rwZ + 1.5], [boxL - 4.0, rwY - 2.4, rwZ + 1.5],
+          [boxL - 2.4, 48.2, exitZ], [boxL + 3.5, 48.2, exitZ]
+        ], 0.42, C_W_BLU); // M6 T91 Pin 3 via back runway -> cable exit!
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6) White 105x20 LTE Strip + Curved IPEX Coax + Stainless Fasteners (Assembled View)
+    // -------------------------------------------------------------------------
+    if (viewMode === 'assembled') {
+      const ax0 = 4.4, ay0 = 64.2 - 30.6, az0 = outerH - lidT - 1.3;
+      addBox(ax0, ay0, az0, 105.0, 20.0, 1.15, [0.94, 0.95, 0.97]); // White PCB strip
+      // Printed copper dipole radiator elements on bottom face
+      addBox(ax0 + 4.0, ay0 + 3.0, az0 - 0.06, 44.0, 14.0, 0.08, C_COPPER);
+      addBox(ax0 + 54.0, ay0 + 3.0, az0 - 0.06, 47.0, 14.0, 0.08, C_COPPER);
+      addBox(ax0 + 48.0, ay0 + 8.5, az0 - 0.06, 6.0, 3.0, 0.08, C_GOLD);
+      // Curved black IPEX coax routing from T-Call U.FL jack up into LTE strip feed
+      addWire([
+        [pcbX0 + 39.7, pcbY0 + 25.0, pcbZ0 + pcbT + 1.3],
+        [pcbX0 + 43.0, pcbY0 + 27.0, pcbZ0 + pcbT + 2.4],
+        [ax0 + 50.0, ay0 + 2.0, az0 - 1.2],
+        [ax0 + 51.0, ay0 + 9.5, az0 - 0.3],
+      ], 0.52, [0.12, 0.13, 0.16]);
+
+      // 2x Stainless M3 socket-head screws + captive M3 hex nuts in Bay 2 corners
+      for (const bxM3 of [5.2, boxL - 5.2]) {
+        const byM3 = 64.2 - 5.2;
+        addCylZ(bxM3, byM3, outerH - 1.8, 2.75, 1.8, C_SILVER, 14);      // M3 socket head
+        addCylZ(bxM3, byM3, outerH - 0.25, 1.4, 0.32, C_HOLE, 6);        // Hex drive recess
+        addCylZ(bxM3, byM3, 1.8, 1.48, outerH - 3.6, C_SILVER, 10);      // M3 shaft
+        addCylZ(bxM3, byM3, 0.8, 3.1, 2.4, C_SILVER, 6);                 // Captive M3 hex nut
+      }
+      // 2x Stainless M2.5 screws in front T-Call holes (Ultra-Thin & Slim)
+      if (isUltra || isSlim) {
+        for (const bxM25 of [pcbX0 + 2.30, pcbX0 + 71.66]) {
+          const byM25 = pcbY0 + 2.11;
+          addCylZ(bxM25, byM25, outerH - 1.3, 2.1, 1.3, C_SILVER, 12);
+          addCylZ(bxM25, byM25, outerH - 0.2, 1.0, 0.25, C_HOLE, 6);
+          addCylZ(bxM25, byM25, 1.6, 1.2, outerH - 2.9, C_SILVER, 8);
+        }
+      }
+    }
+
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(norm), gl.STATIC_DRAW);
+    const cBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(col), gl.STATIC_DRAW);
+    return { pBuf, nBuf, cBuf, count: pos.length / 3 };
+  }
+
+  const gridBuf = gl ? buildGridBuffers() : null;
+  let meshBuf = null;
+  let boardsBuf = null;
+
+  const cam = {
+    yaw: -0.72,
+    pitch: 0.62,
+    dist: 175,
+    target: [0, 0, 8],
+    showEnclosure: true,
+    showBoards: true,
+    xray: false,
+    spin: false,
+    clipAxis: 0,
+    clipPct: 0.55,
+  };
+
+  function uploadMesh(parsed, variant) {
+    if (!gl) return;
+    if (meshBuf) {
+      gl.deleteBuffer(meshBuf.pBuf);
+      gl.deleteBuffer(meshBuf.nBuf);
+    }
+    if (boardsBuf) {
+      gl.deleteBuffer(boardsBuf.pBuf);
+      gl.deleteBuffer(boardsBuf.nBuf);
+      gl.deleteBuffer(boardsBuf.cBuf);
+      boardsBuf = null;
+    }
+    const pBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, parsed.positions, gl.STATIC_DRAW);
+    const nBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, parsed.normals, gl.STATIC_DRAW);
+    meshBuf = {
+      pBuf,
+      nBuf,
+      count: parsed.vertexCount,
+      bounds: parsed.bounds,
+    };
+    if (variant) {
+      boardsBuf = buildBoardsBuffer(variant, parsed.rawOrigin, state.viewMode);
+    }
+    cam.target = [0, 0, parsed.bounds.size[2] * 0.45];
+    cam.dist = Math.max(95, parsed.bounds.radius * 2.35);
+    requestRender();
+  }
+
+  let dirty = true;
+  function requestRender() { dirty = true; }
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.floor(rect.width * dpr));
+    const h = Math.max(1, Math.floor(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      dirty = true;
+    }
+  }
+
+  function renderFrame() {
+    requestAnimationFrame(renderFrame);
+    if (!gl) return;
+    resizeCanvas();
+    if (cam.spin) {
+      cam.yaw += 0.008;
+      dirty = true;
+    }
+    if (!dirty) return;
+    dirty = false;
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const eye = [
+      cam.target[0] + cam.dist * cp * Math.cos(cam.yaw),
+      cam.target[1] + cam.dist * cp * Math.sin(cam.yaw),
+      cam.target[2] + cam.dist * sp,
+    ];
+    const up = Math.abs(cam.pitch) > 1.52 ? [0, 1, 0] : [0, 0, 1];
+    const proj = M4.perspective(38 * Math.PI / 180, canvas.width / canvas.height, 1.0, 2000.0);
+    const view = M4.lookAt(eye, cam.target, up);
+    const mvp = M4.multiply(proj, view);
+
+    // Draw build-plate grid
+    gl.useProgram(lineProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uMVP'), false, mvp);
+    const lp = gl.getAttribLocation(lineProg, 'aPos');
+    const lc = gl.getAttribLocation(lineProg, 'aCol');
+    gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf.pBuf);
+    gl.enableVertexAttribArray(lp);
+    gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf.cBuf);
+    gl.enableVertexAttribArray(lc);
+    gl.vertexAttribPointer(lc, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, gridBuf.count);
+
+    if (!meshBuf) return;
+
+    gl.useProgram(meshProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(meshProg, 'uMVP'), false, mvp);
+    gl.uniform3fv(gl.getUniformLocation(meshProg, 'uCamPos'), new Float32Array(eye));
+    gl.uniform1i(gl.getUniformLocation(meshProg, 'uClipAxis'), cam.clipAxis);
+
+    let clipVal = 9999;
+    if (cam.clipAxis > 0) {
+      const ax = cam.clipAxis - 1;
+      const b = meshBuf.bounds;
+      clipVal = b.min[ax] + (b.max[ax] - b.min[ax]) * cam.clipPct;
+    }
+    gl.uniform1f(gl.getUniformLocation(meshProg, 'uClipVal'), clipVal);
+
+    const mp = gl.getAttribLocation(meshProg, 'aPos');
+    const mn = gl.getAttribLocation(meshProg, 'aNorm');
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf.pBuf);
+    gl.enableVertexAttribArray(mp);
+    gl.vertexAttribPointer(mp, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf.nBuf);
+    gl.enableVertexAttribArray(mn);
+    gl.vertexAttribPointer(mn, 3, gl.FLOAT, false, 0, 0);
+
+    // Draw opaque internal PCBs first so X-Ray enclosure shell blends cleanly over them!
+    if (cam.showBoards && boardsBuf && boardProg) {
+      gl.useProgram(boardProg);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.CULL_FACE);
+      gl.uniformMatrix4fv(gl.getUniformLocation(boardProg, 'uMVP'), false, mvp);
+      gl.uniform3fv(gl.getUniformLocation(boardProg, 'uCamPos'), new Float32Array(eye));
+      gl.uniform1i(gl.getUniformLocation(boardProg, 'uClipAxis'), cam.clipAxis);
+      gl.uniform1f(gl.getUniformLocation(boardProg, 'uClipVal'), clipVal);
+      const bp = gl.getAttribLocation(boardProg, 'aPos');
+      const bn = gl.getAttribLocation(boardProg, 'aNorm');
+      const bc = gl.getAttribLocation(boardProg, 'aCol');
+      gl.bindBuffer(gl.ARRAY_BUFFER, boardsBuf.pBuf);
+      gl.enableVertexAttribArray(bp);
+      gl.vertexAttribPointer(bp, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boardsBuf.nBuf);
+      gl.enableVertexAttribArray(bn);
+      gl.vertexAttribPointer(bn, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boardsBuf.cBuf);
+      gl.enableVertexAttribArray(bc);
+      gl.vertexAttribPointer(bc, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, boardsBuf.count);
+      gl.disableVertexAttribArray(bc);
+      gl.useProgram(meshProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf.pBuf);
+      gl.vertexAttribPointer(mp, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshBuf.nBuf);
+      gl.vertexAttribPointer(mn, 3, gl.FLOAT, false, 0, 0);
+    }
+
+    if (cam.showEnclosure) {
+      if (cam.xray) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.disable(gl.CULL_FACE);
+        gl.uniform1f(gl.getUniformLocation(meshProg, 'uAlpha'), 0.42);
+        gl.drawArrays(gl.TRIANGLES, 0, meshBuf.count);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      } else {
+        gl.disable(gl.BLEND);
+        if (cam.clipAxis > 0) {
+          gl.disable(gl.CULL_FACE);
+        } else {
+          gl.enable(gl.CULL_FACE);
+          gl.cullFace(gl.BACK);
+        }
+        gl.uniform1f(gl.getUniformLocation(meshProg, 'uAlpha'), 1.0);
+        gl.drawArrays(gl.TRIANGLES, 0, meshBuf.count);
+      }
+    }
+  }
+  requestAnimationFrame(renderFrame);
+
+  // Orbit / Pan / Pinch Pointer Controls
+  let dragMode = null, lastX = 0, lastY = 0, pinchDist = 0;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => {
+    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => { dragMode = null; });
+  window.addEventListener('mousemove', e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (dragMode === 'orbit') {
+      cam.yaw -= dx * 0.0085;
+      cam.pitch = Math.max(-1.53, Math.min(1.53, cam.pitch + dy * 0.0085));
+    } else {
+      const s = cam.dist * 0.0014;
+      const sx = -Math.sin(cam.yaw), sy = Math.cos(cam.yaw);
+      cam.target[0] -= dx * sx * s;
+      cam.target[1] -= dx * sy * s;
+      cam.target[2] += dy * s;
+    }
+    requestRender();
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.dist = Math.max(35, Math.min(600, cam.dist * (e.deltaY > 0 ? 1.09 : 0.92)));
+    requestRender();
+  }, { passive: false });
+
+  canvas.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      dragMode = 'orbit';
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      dragMode = 'pinch';
+      pinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    if (dragMode === 'orbit' && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+      cam.yaw -= dx * 0.009;
+      cam.pitch = Math.max(-1.53, Math.min(1.53, cam.pitch + dy * 0.009));
+      requestRender();
+    } else if (dragMode === 'pinch' && e.touches.length === 2) {
+      const d = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (pinchDist > 0) {
+        cam.dist = Math.max(35, Math.min(600, cam.dist * (pinchDist / d)));
+        requestRender();
+      }
+      pinchDist = d;
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { dragMode = null; });
+
+  // Drag-and-drop local STL file support
+  const canvasBox = document.getElementById('canvasBox');
+  canvasBox.addEventListener('dragover', e => { e.preventDefault(); });
+  canvasBox.addEventListener('drop', async e => {
+    e.preventDefault();
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f || !f.name.toLowerCase().endsWith('.stl')) return;
+    setStatus(`Loading local file ${f.name}...`);
+    try {
+      const parsed = parseSTL(await f.arrayBuffer());
+      uploadMesh(parsed);
+      setStatus('');
+      document.getElementById('vpHud').innerHTML =
+        `<strong>Local STL:</strong> ${f.name} (${parsed.triCount.toLocaleString()} tris &bull; ` +
+        `${parsed.bounds.size.map(v => v.toFixed(1)).join(' &times; ')} mm)`;
+    } catch (err) {
+      setStatus(`Failed to load STL: ${err.message}`, true);
+    }
+  });
+
+  // =========================================================================
+  // 3. Variant State, Option Selector Logic & STL Cache
+  // =========================================================================
+  const state = {
+    manifest: null,
+    board: 'linttl',
+    cap: '8mm',
+    profile: 'compact',
+    buck: 'mini',
+    viewMode: 'printable', // 'printable' | 'assembled'
+    stlCache: new Map(),
+    perfLoaded: false,
+  };
+
+  function setStatus(msg, isErr = false) {
+    const el = document.getElementById('vpStatus');
+    el.textContent = msg;
+    el.className = 'vp-status' + (msg ? ' show' : '') + (isErr ? ' err' : '');
+  }
+
+  function validCapsForBoard(board) {
+    if (!state.manifest) return [];
+    const set = new Set();
+    for (const v of state.manifest.variants) {
+      if (v.selector && v.selector.board === board) set.add(v.selector.cap);
+    }
+    return [...set];
+  }
+
+  function validProfilesForBoardCap(board, cap) {
+    if (!state.manifest) return [];
+    const set = new Set();
+    for (const v of state.manifest.variants) {
+      if (v.selector && v.selector.board === board && v.selector.cap === cap) set.add(v.selector.profile);
+    }
+    return [...set];
+  }
+
+  function findMatchingVariant() {
+    if (!state.manifest) return null;
+    const validCaps = validCapsForBoard(state.board);
+    if (validCaps.length && !validCaps.includes(state.cap)) state.cap = validCaps[0];
+    const validProfiles = validProfilesForBoardCap(state.board, state.cap);
+    if (validProfiles.length && !validProfiles.includes(state.profile)) state.profile = validProfiles[0];
+    return (
+      state.manifest.variants.find(
+        v => v.selector && v.selector.board === state.board && v.selector.cap === state.cap &&
+             v.selector.profile === state.profile && v.selector.buck === state.buck
+      ) ||
+      state.manifest.variants.find(v => v.selector && v.selector.board === state.board) ||
+      state.manifest.variants[0] ||
+      null
+    );
+  }
+
+  async function loadStlUrl(url, variant) {
+    if (state.stlCache.has(url)) {
+      uploadMesh(state.stlCache.get(url), variant);
+      return;
+    }
+    setStatus('Loading 3D mesh...');
+    try {
+      const bust = (state.manifest && state.manifest.git_sha) ? `?v=${state.manifest.git_sha}` : '';
+      const resp = await fetch(url + bust, { cache: 'no-cache' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
+      const parsed = parseSTL(await resp.arrayBuffer());
+      state.stlCache.set(url, parsed);
+      uploadMesh(parsed, variant);
+      setStatus('');
+    } catch (err) {
+      setStatus(`Could not fetch ${url} (${err.message}). Serve over HTTP or drag-and-drop an STL file.`, true);
+    }
+  }
+
+  function refreshUI() {
+    if (!state.manifest) return;
+    const v = findMatchingVariant();
+    if (!v) return;
+    if (v.selector) {
+      state.board = v.selector.board;
+      state.cap = v.selector.cap;
+      state.profile = v.selector.profile;
+      state.buck = v.selector.buck;
+    }
+
+    const validCaps = validCapsForBoard(state.board);
+    const validProfiles = validProfilesForBoardCap(state.board, state.cap);
+    document.querySelectorAll('#boardOpts .opt-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.board === state.board);
+    });
+    document.querySelectorAll('#capOpts .opt-btn').forEach(b => {
+      const ok = validCaps.includes(b.dataset.cap);
+      b.disabled = !ok;
+      b.classList.toggle('active', b.dataset.cap === state.cap);
+    });
+    document.querySelectorAll('#profileOpts .opt-btn').forEach(b => {
+      const ok = validProfiles.includes(b.dataset.profile);
+      b.disabled = !ok;
+      b.classList.toggle('active', b.dataset.profile === state.profile);
+    });
+    document.querySelectorAll('#buckOpts .opt-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.buck === state.buck);
+    });
+
+    const hintEl = document.getElementById('profileHint');
+    if (state.board === 't91') {
+      hintEl.textContent = '13×6 flat-resistor T91 (≤4.5 mm topside) fits Ultra-Thin 13.6 mm (Ø8 cap), Slim 15.4 mm, or Tall 19.8 mm (Ø10 cap)!';
+      hintEl.style.display = 'block';
+    } else if (state.board === 'dual') {
+      hintEl.textContent = 'Dual T91 + LINTTL3 (0 mm wing): Ø8 Cap = Ultra-Thin 13.6 mm (no screw connectors), Ø10 Cap = Compact Slim 15.4 mm (no screw connectors) or Tall 19.8 mm (keeps green screw connectors).';
+      hintEl.style.display = 'block';
+    } else {
+      hintEl.style.display = 'none';
+    }
+
+    const dim = v.dimensions || {};
+    const box = dim.box_mm || {};
+    document.getElementById('specTitle').textContent = v.title;
+    document.getElementById('specBadge').textContent = v.badge || 'Watertight';
+    document.getElementById('specBox').textContent =
+      box.l ? `${box.l} × ${box.w} × ${box.h} mm` : '—';
+    document.getElementById('specWing').textContent =
+      dim.wing_ext_mm > 0 ? `${dim.total_len_with_wing_mm} mm (+${dim.wing_ext_mm} mm)` : '0 mm (100% internal!)';
+    document.getElementById('specVol').textContent =
+      `${v.printable.volume_cm3} cm³ (~${v.printable.petg_mass_g} g)`;
+    const pctOfMax = (dim.volume_reduction_pct != null) ? (100 - dim.volume_reduction_pct) : null;
+    document.getElementById('specSave').textContent =
+      (dim.box_volume_cm3 != null && pctOfMax != null)
+        ? `${pctOfMax}% (${dim.box_volume_cm3} cm³)`
+        : '—';
+    document.getElementById('specFits').textContent = v.fits || '—';
+    document.getElementById('specBuck').textContent =
+      v.buck_label || 'MP1584EN (22×17 mm — also fits 17×12 mini)';
+    document.getElementById('specFasteners').textContent = dim.fasteners || '—';
+    document.getElementById('specCap').textContent = v.cap_spec || '—';
+    document.getElementById('specMesh').textContent = v.printable.is_watertight
+      ? `✓ Valid Manifold STL · 0 mesh errors (${v.printable.triangle_count.toLocaleString()} tris)`
+      : 'Mesh check failed';
+    document.getElementById('specNotes').textContent = v.notes || '';
+
+    const dlBtn = document.getElementById('btnDownloadStl');
+    dlBtn.href = v.files.printable_stl;
+    dlBtn.download = v.files.download_filename;
+    dlBtn.textContent = `⬇ Download ${v.files.download_filename}`;
+
+    const hasAsm = Boolean(v.files.assembled_stl);
+    const asmBtn = document.getElementById('viewAssembled');
+    asmBtn.disabled = !hasAsm;
+    if (!hasAsm && state.viewMode === 'assembled') state.viewMode = 'printable';
+    document.getElementById('viewPrintable').classList.toggle('active', state.viewMode === 'printable');
+    asmBtn.classList.toggle('active', state.viewMode === 'assembled');
+
+    const activeUrl = (state.viewMode === 'assembled' && hasAsm)
+      ? v.files.assembled_stl
+      : v.files.printable_stl;
+    updateGuideAndTabs(v);
+    loadStlUrl(activeUrl, v);
+  }
+
+  function updateGuideAndTabs(v) {
+    const isLinttl = (state.board === 'linttl');
+    const isT91 = (state.board === 't91');
+    const isDual = (state.board === 'dual');
+    const hm = (v.scad_defs && v.scad_defs.height_mode) || 'ultra_thin';
+    const dim = v.dimensions || {};
+    const box = dim.box_mm || {};
+    const hasWing = (dim.wing_ext_mm || 0) > 0;
+
+    // Show T91 Perfboard tab only when T91 or Dual is selected (not needed for W-Bus LINTTL3!)
+    const perfBtn = document.getElementById('tabPerfBtn');
+    if (perfBtn) {
+      perfBtn.style.display = isLinttl ? 'none' : '';
+      if (isLinttl && perfBtn.classList.contains('active')) {
+        document.querySelector('.tab-btn[data-tab="explorer"]').click();
+      }
+    }
+
+    // Active build banner
+    const boardTxt = isLinttl ? 'LINTTL3 W-Bus' : (isT91 ? 'T91 Analog (13×6 Flat)' : 'Dual (T91 + LINTTL3)');
+    const capTxt = (state.cap === '8mm') ? 'Ø8 mm 470 µF Cap' : 'Ø10 mm 470 µF Cap';
+    const buckTxt = (state.buck === 'mini') ? 'Mini Buck (17×12 mm)' : 'MP1584EN Buck (22×17 mm)';
+    const sizeTxt = box.l ? `${box.l} × ${box.w} × ${box.h} mm` : '';
+    const lbl = document.getElementById('guideActiveLabel');
+    if (lbl) {
+      lbl.innerHTML =
+        `<strong>Selected Build:</strong> ${boardTxt} &bull; ${capTxt} &bull; ${buckTxt}` +
+        (sizeTxt ? ` &bull; <code>${sizeTxt}</code>` : '');
+    }
+
+    // Dynamic Safety Reminders
+    const warnParts = [
+      '(1) Print in <strong>PETG, ABS, or ASA only</strong> &mdash; never PLA (warps in parked cars).',
+      '(2) Always install a <strong>2A&ndash;2.5A inline fuse</strong> close to the vehicle&rsquo;s <code>+12V</code> tap.',
+      '(3) Unplug vehicle <code>+12V</code> / inline connector (or pull the inline fuse) before plugging USB-C into a PC (prevents 5V backfeed).',
+    ];
+    if (isLinttl || isDual) {
+      warnParts.push(
+        `(${warnParts.length + 1}) <strong>LINTTL3 3.3V Logic:</strong> Stock <code>LINTTL3</code> pulls <code>TX/RX/SLP</code> to 5V &mdash; modify on-board for <code>3.3V</code> logic before wiring directly to ESP32.`
+      );
+    }
+    if (isT91 || isDual) {
+      warnParts.push(
+        `(${warnParts.length + 1}) <strong>IRF9Z34N Drain Tab:</strong> Insulate the metal tab (<code>T91 Pin 4</code>) with Kapton tape and keep &ge;1.5 mm clear of neighboring traces/boards.`
+      );
+    }
+    const warnEl = document.getElementById('guideWarn');
+    if (warnEl) {
+      warnEl.innerHTML = `<strong>Automotive Safety Reminders:</strong> ${warnParts.join(' ')}`;
+    }
+
+    // Dynamic BOM
+    const bomItems = [
+      '<li><strong>MCU + Cellular:</strong> 1&times; <code>LILYGO T-Call-A7670 V1.0</code> + 1&times; Nano-SIM + 1&times; White <code>105&times;20 mm</code> Full-Band LTE PCB strip</li>',
+      state.buck === 'mini'
+        ? '<li><strong>5V Buck Converter:</strong> 1&times; <code>Mini 5V Buck (17&times;12 mm)</code>, &ge;3A peak, &ge;24V automotive input</li>'
+        : '<li><strong>5V Buck Converter:</strong> 1&times; <code>MP1584EN 5V Buck (22&times;17 mm)</code>, &ge;3A peak, &ge;24V automotive input</li>',
+      state.cap === '8mm'
+        ? '<li><strong>Bulk Capacitor:</strong> 1&times; <code>470 &mu;F</code> Low-ESR <code>&Oslash;8 &times; 11.5&ndash;12.5 mm</code> (10V/16V, 105 &deg;C)</li>'
+        : '<li><strong>Bulk Capacitor:</strong> 1&times; <code>470 &mu;F</code> Low-ESR <code>&Oslash;10 &times; 13.0 mm</code> (16V/25V, 105 &deg;C)</li>',
+    ];
+    if (isLinttl || isDual) {
+      bomItems.push(
+        hm === 'standard'
+          ? '<li><strong>W-Bus Transceiver:</strong> 1&times; <code>LINTTL3 (SIT1021T)</code> 43&times;20 mm (fits with stock green screw terminals; 3.3V logic mod recommended)</li>'
+          : '<li><strong>W-Bus Transceiver:</strong> 1&times; <code>LINTTL3 (SIT1021T)</code> 43&times;20 mm (<strong>desolder both green screw terminals</strong> + solder inline JST-SM car pigtail; 3.3V logic mod)</li>'
+      );
+    }
+    if (isT91 || isDual) {
+      bomItems.push(
+        '<li><strong>T91 Analog Perfboard:</strong> 1&times; <code>13&times;6</code> green FR-4 perfboard (<code>35&times;20 mm</code>), 1&times; <code>IRF9Z34N</code> P-MOSFET (bent flat 90&deg; left), 2&times; <code>LTV-817-C</code> (or <code>PC817C</code>) optocouplers, flat &frac14;W resistors: 1&times; <code>330 &Omega;</code>, 1&times; <code>10 k&Omega;</code>, 2&times; <code>2.2 k&Omega;</code> (opt. <code>1N4745A</code> 16V Zener)</li>'
+      );
+    }
+    bomItems.push(
+      `<li><strong>Fasteners:</strong> ${dim.fasteners || '2&times; M3 + hex nuts'} + 2.5 mm zip tie (cable strain relief) + <code>2A&ndash;2.5A</code> inline fuse on <code>+12V</code></li>`
+    );
+    const bomEl = document.getElementById('guideBom');
+    if (bomEl) bomEl.innerHTML = bomItems.join('');
+
+    // Dynamic Wiring Guide
+    const wireItems = [
+      `<li><strong>Power Rail:</strong> Vehicle <code>+12V</code> (via <code>2A&ndash;2.5A</code> inline fuse) &amp; <code>GND</code> &rarr; <code>${state.buck === 'mini' ? 'Mini 5V' : 'MP1584EN'}</code> Buck &rarr; <code>5.0V</code> + <code>470 &mu;F (${state.cap === '8mm' ? '&Oslash;8' : '&Oslash;10'})</code> cap &rarr; <code>T-Call 5VIN</code> &amp; <code>GND</code></li>`,
+    ];
+    if (isLinttl || isDual) {
+      wireItems.push(
+        '<li><strong>W-Bus (LINTTL3 &harr; ESP32):</strong> <code>GPIO 19</code> &rarr; <code>RX</code>, <code>GPIO 18</code> &rarr; <code>SLP</code>, <code>GPIO 21</code> &rarr; <code>TX</code>, <code>GND</code> &rarr; <code>GND</code>, and <code>3V3</code> &rarr; removed <code>U2</code> 5V LDO <code>VOUT</code> pad (top-left)</li>',
+        '<li><strong>W-Bus (LINTTL3 &harr; Car):</strong> <code>LIN</code> &rarr; Webasto W-Bus pin (<strong>bridge <code>INH &harr; LIN</code></strong> on right terminal block), <code>+12V</code> &amp; <code>GND</code> &rarr; fused car harness (tap Buck <code>IN+/IN&minus;</code> underneath right-hand power pads)</li>'
+      );
+    }
+    if (isT91 || isDual) {
+      wireItems.push(
+        '<li><strong>T91 Analog (ESP32 &rarr; 3.3V Side Col A):</strong> <code>A2</code> &rarr; <code>GND</code>, <code>A4</code> &rarr; <code>GPIO 22</code> (Pin 4 heater out), <code>A6</code> &rarr; <code>GPIO 23</code> (Pin 3 status in, <code>INPUT_PULLUP</code>)</li>',
+        '<li><strong>T91 Analog (12V Side Col M &rarr; Car):</strong> <code>M4</code> &rarr; fused <code>+12V</code>, <code>M5</code> &rarr; <code>CAR_GND</code> (galvanically isolated from <code>ESP_GND</code>!), <code>M3</code> &rarr; Webasto T91 Pin 4, <code>M6</code> &rarr; Webasto T91 Pin 3</li>'
+      );
+    }
+    wireItems.push(
+      '<li><strong>Cabin Push-Button (optional):</strong> Momentary switch between <code>GPIO 32</code> and <code>GND</code></li>'
+    );
+    const wireEl = document.getElementById('guideWiring');
+    if (wireEl) wireEl.innerHTML = wireItems.join('');
+
+    // Dynamic Assembly Card
+    const asmItems = [
+      `<li><strong>Enclosure Fasteners (${hm === 'ultra_thin' ? 'Ultra-Thin 13.6 mm' : hm === 'slim' ? 'Slim 15.4 mm' : 'Standard 19.8 mm'}):</strong> ${dim.fasteners || '—'}</li>`,
+      hasWing
+        ? `<li><strong>LTE Strip + Clip Wing (+${dim.wing_ext_mm} mm):</strong> Drop the white <code>105&times;20 mm</code> LTE strip into the open overhang-free lid ceiling channel &amp; wing pocket, then snap the flat clip cover into the side windows</li>`
+        : '<li><strong>Zero-Wing Internal LTE Channel (0 mm wing):</strong> Drop the white <code>105&times;20 mm</code> LTE strip straight into the internal lid ceiling channel &mdash; no external wing or clip cover needed</li>',
+      `<li><strong>Bay 2 Snap-In Retention:</strong> Tuck the front edge of the <code>${state.buck === 'mini' ? 'Mini' : 'MP1584EN'}</code> buck and <code>${isDual ? 'T91 + LINTTL3' : isT91 ? 'T91 35&times;20' : 'LINTTL3 43&times;20'}</code> board under the 45&deg; Spine Wall ledge, then press the rear edge past the tapered PETG flex clip until it clicks</li>`,
+      '<li><strong>Cable Exit &amp; Strain Relief:</strong> Route the car harness through the side port and lock with a small 2.5 mm zip tie through the two wall holes; keep <code>+12V/GND</code> wires in the dedicated 4.6 mm back-wall runway</li>',
+    ];
+    const asmEl = document.getElementById('guideAssembly');
+    if (asmEl) asmEl.innerHTML = asmItems.join('');
+
+    // Highlight active row in matrix table
+    document.querySelectorAll('#matrixBody tr').forEach(tr => {
+      tr.style.background = (tr.dataset.vid === v.id) ? 'rgba(88, 166, 255, 0.12)' : '';
+    });
+  }
+
+  function populateMatrixTable() {
+    const tbody = document.getElementById('matrixBody');
+    if (!state.manifest) return;
+    tbody.innerHTML = '';
+    for (const v of state.manifest.variants) {
+      const box = (v.dimensions && v.dimensions.box_mm) || {};
+      const wing = v.dimensions && v.dimensions.wing_ext_mm > 0
+        ? `+${v.dimensions.wing_ext_mm} mm`
+        : '0 mm (internal)';
+      const tr = document.createElement('tr');
+      tr.dataset.vid = v.id;
+      tr.innerHTML =
+        `<td><strong>${v.title}</strong></td>` +
+        `<td>${box.l} &times; ${box.w} &times; ${box.h} mm</td>` +
+        `<td>${wing}</td>` +
+        `<td>${v.printable.volume_cm3} cm&sup3;</td>` +
+        `<td>${(v.dimensions && v.dimensions.fasteners) || '—'}</td>` +
+        `<td><a href="${v.files.printable_stl}" download="${v.files.download_filename}">Download STL</a></td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  const btnGuideBack = document.getElementById('btnGuideBack');
+  if (btnGuideBack) {
+    btnGuideBack.addEventListener('click', () => {
+      document.querySelector('.tab-btn[data-tab="explorer"]').click();
+    });
+  }
+
+  // Wire buttons
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'perfboard' && !state.perfLoaded) {
+        document.getElementById('perfFrame').src = 'pcb/t91_perfboard.html';
+        state.perfLoaded = true;
+      }
+      if (btn.dataset.tab === 'explorer') requestRender();
+    });
+  });
+
+  document.querySelectorAll('#boardOpts .opt-btn').forEach(b => {
+    b.addEventListener('click', () => { state.board = b.dataset.board; refreshUI(); });
+  });
+  document.querySelectorAll('#capOpts .opt-btn').forEach(b => {
+    b.addEventListener('click', () => { if (!b.disabled) { state.cap = b.dataset.cap; refreshUI(); } });
+  });
+  document.querySelectorAll('#profileOpts .opt-btn').forEach(b => {
+    b.addEventListener('click', () => { if (!b.disabled) { state.profile = b.dataset.profile; refreshUI(); } });
+  });
+  document.querySelectorAll('#buckOpts .opt-btn').forEach(b => {
+    b.addEventListener('click', () => { state.buck = b.dataset.buck; refreshUI(); });
+  });
+
+  document.getElementById('viewPrintable').addEventListener('click', () => {
+    state.viewMode = 'printable';
+    refreshUI();
+  });
+  document.getElementById('viewAssembled').addEventListener('click', () => {
+    state.viewMode = 'assembled';
+    refreshUI();
+  });
+
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.cam;
+      if (preset === 'iso')    { cam.yaw = -0.72; cam.pitch = 0.62; }
+      if (preset === 'top')    { cam.yaw = -Math.PI / 2; cam.pitch = 1.52; }
+      if (preset === 'front')  { cam.yaw = -Math.PI / 2; cam.pitch = 0.04; }
+      if (preset === 'right')  { cam.yaw = 0.0; cam.pitch = 0.04; }
+      if (preset === 'bottom') { cam.yaw = -Math.PI / 2; cam.pitch = -1.52; }
+      if (meshBuf) {
+        cam.target = [0, 0, meshBuf.bounds.size[2] * 0.45];
+        cam.dist = Math.max(95, meshBuf.bounds.radius * 2.35);
+      }
+      requestRender();
+    });
+  });
+
+  document.getElementById('btnEnclosure').addEventListener('click', e => {
+    cam.showEnclosure = !cam.showEnclosure;
+    e.currentTarget.classList.toggle('active', cam.showEnclosure);
+    requestRender();
+  });
+  document.getElementById('btnBoards').addEventListener('click', e => {
+    cam.showBoards = !cam.showBoards;
+    e.currentTarget.classList.toggle('active', cam.showBoards);
+    requestRender();
+  });
+  document.getElementById('btnXray').addEventListener('click', e => {
+    cam.xray = !cam.xray;
+    e.currentTarget.classList.toggle('active', cam.xray);
+    requestRender();
+  });
+  document.getElementById('btnSpin').addEventListener('click', e => {
+    cam.spin = !cam.spin;
+    e.currentTarget.classList.toggle('active', cam.spin);
+    requestRender();
+  });
+
+  const clipAxisEl = document.getElementById('clipAxis');
+  const clipRangeEl = document.getElementById('clipRange');
+  clipAxisEl.addEventListener('change', () => {
+    cam.clipAxis = parseInt(clipAxisEl.value, 10) || 0;
+    clipRangeEl.disabled = (cam.clipAxis === 0);
+    requestRender();
+  });
+  clipRangeEl.addEventListener('input', () => {
+    cam.clipPct = parseFloat(clipRangeEl.value) / 100.0;
+    requestRender();
+  });
+
+  // Boot: fetch variants.json generated by CI / build_variants.py
+  async function boot() {
+    setStatus('Loading variant manifest...');
+    try {
+      const resp = await fetch('variants.json', { cache: 'no-cache' });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      state.manifest = await resp.json();
+      if (state.manifest.git_sha) {
+        document.getElementById('buildBadge').textContent = `T-Call-A7670 · ${state.manifest.git_sha}`;
+      }
+      if (state.manifest.bundle_zip) {
+        const z = document.getElementById('btnDownloadZip');
+        const mb = state.manifest.bundle_zip_bytes
+          ? ` (${(state.manifest.bundle_zip_bytes / 1048576).toFixed(1)} MB)`
+          : '';
+        z.href = state.manifest.bundle_zip;
+        z.textContent = `📦 Download All ${state.manifest.variants.length} STLs + SCAD (.zip)${mb}`;
+        z.style.display = 'inline-flex';
+      }
+      const defV = state.manifest.variants.find(v => v.id === state.manifest.default_variant_id) || state.manifest.variants[0];
+      if (defV && defV.selector) {
+        state.board = defV.selector.board;
+        state.cap = defV.selector.cap;
+        state.profile = defV.selector.profile;
+        state.buck = defV.selector.buck;
+      }
+      populateMatrixTable();
+      refreshUI();
+    } catch (err) {
+      setStatus(
+        'No variants.json found (run python3 scripts/build_variants.py --all --package-site site && python3 -m http.server -d site), or drag & drop any .stl file onto the viewport!',
+        true
+      );
+      document.getElementById('specTitle').textContent = 'Offline / Local STL Preview';
+    }
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

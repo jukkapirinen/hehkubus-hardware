@@ -1,0 +1,176 @@
+name: Enclosure CI, 3D Visualizer & Releases
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  static-and-privacy:
+    name: Privacy, Secret & Static Tests
+    runs-on: ubuntu-latest
+    outputs:
+      variants: ${{ steps.list-variants.outputs.variants }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        run: |
+          GITLEAKS_VER="8.30.1"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" | tar -xz -C /tmp gitleaks
+          /tmp/gitleaks git --verbose --redact
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install pytest
+        run: pip install --no-cache-dir pytest
+
+      - name: Run static, privacy, license & STL-verifier unit tests
+        run: pytest tests/test_enclosure.py -v
+
+      - name: Emit OpenSCAD variant matrix
+        id: list-variants
+        run: |
+          VARIANTS=$(python3 scripts/build_variants.py --list-ids)
+          echo "variants=${VARIANTS}" >> "$GITHUB_OUTPUT"
+
+  build-matrix:
+    name: Build STL (${{ matrix.variant }})
+    needs: static-and-privacy
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.static-and-privacy.outputs.variants) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install OpenSCAD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openscad
+
+      - name: Compile & watertight-verify ${{ matrix.variant }}
+        run: |
+          python3 scripts/build_variants.py \
+            --variant "${{ matrix.variant }}" \
+            --out-dir dist
+
+      - name: Upload variant build outputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: variant-${{ matrix.variant }}
+          path: dist/
+          retention-days: 7
+
+  package-and-verify:
+    name: Package Site & Verify STLs
+    needs: build-matrix
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download all built variants
+        uses: actions/download-artifact@v8
+        with:
+          pattern: variant-*
+          merge-multiple: true
+          path: dist
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install pytest
+        run: pip install --no-cache-dir pytest
+
+      - name: Package GitHub Pages 3D visualizer + ZIP bundle
+        run: |
+          python3 scripts/build_variants.py \
+            --out-dir dist \
+            --package-site site
+
+      - name: Run full geometry, dimension & site verification tests
+        env:
+          HEHKUBUS_REQUIRE_SITE: "1"
+          HEHKUBUS_SITE_DIR: site
+        run: pytest tests/test_enclosure.py -v
+
+      - name: Upload downloadable STL bundle artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hehkubus-tcall-a7670-stls
+          path: |
+            site/stl/*.stl
+            site/downloads/*.zip
+            site/variants.json
+          retention-days: 30
+
+      - name: Upload GitHub Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy-pages:
+    name: Deploy Interactive 3D Explorer to GitHub Pages
+    needs: package-and-verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  release:
+    name: Publish Tag Release STLs
+    needs: package-and-verify
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified STL bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: hehkubus-tcall-a7670-stls
+          path: release-assets
+
+      - name: Create or update GitHub Release with verified STLs + ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG_NAME" \
+            release-assets/stl/*.stl \
+            release-assets/downloads/*.zip \
+            --title "HehkuBus Hardware $TAG_NAME" \
+            --notes "Automated verified manifold STLs for LILYGO T-Call-A7670 V1.0 (18 interactive Board x Capacitor x Style x 5V Buck combinations including Ultra-Thin 13.6 mm flat-resistor T91, LINTTL3, and Universal Dual). Print in PETG / ABS / ASA, 100% support-free." \
+            --latest || \
+          gh release upload "$TAG_NAME" \
+            release-assets/stl/*.stl \
+            release-assets/downloads/*.zip \
+            --clobber

@@ -1,0 +1,18 @@
+# Slicer & temporary outputs
+*.gcode
+*.bak
+*.tmp
+*~
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+
+# Generated CI & local 3D visualizer build outputs (published via GitHub Pages & Releases)
+dist/
+site/
+hehkubus_tcall_a7670_*.stl
+.pytest_cache/
+__pycache__/
